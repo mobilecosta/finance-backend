@@ -1,9 +1,11 @@
 import { Router } from 'express';
 import { FinanceController } from '../controllers/FinanceController.js';
+import { ClientController } from '../controllers/ClientController.js';
 import { authMiddleware } from '../middlewares/auth.js';
 
 const router = Router();
 const financeController = new FinanceController();
+const clientController = new ClientController();
 
 // Todas as rotas de finanças requerem autenticação
 router.use(authMiddleware);
@@ -26,5 +28,15 @@ router.get('/transactions', financeController.getTransactions);
 router.post('/transactions', financeController.createTransaction);
 router.put('/transactions/:id', financeController.updateTransaction);
 router.delete('/transactions/:id', financeController.deleteTransaction);
+
+router.get('/clients', clientController.getClients);
+router.get('/clients/:id', clientController.getClient);
+router.post('/clients', clientController.createClient);
+router.put('/clients/:id', clientController.updateClient);
+router.delete('/clients/:id', clientController.deleteClient);
+
+router.get('/lookups/ibge', clientController.lookupIbge);
+router.get('/lookups/ctribnac', clientController.lookupCTribNac);
+router.get('/lookups/nbs', clientController.lookupNbs);
 
 export default router;
