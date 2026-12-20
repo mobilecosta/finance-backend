@@ -48,10 +48,16 @@ export class AcbrController {
         environment: req.query.ambiente as string | undefined,
       });
       res.json(data);
-    } catch (e) {
+    } catch (e: any) {
       console.error('Erro no proxy ACBr:', e);
       const msg = e instanceof Error ? e.message : 'Erro na requisição ACBr';
-      res.status(502).json({ message: msg });
+      const upstreamStatus = typeof e?.statusCode === 'number' ? e.statusCode : 502;
+      const status = upstreamStatus >= 400 && upstreamStatus < 500 ? upstreamStatus : 502;
+      res.status(status).json({
+        message: msg,
+        code: e?.responseData?.error?.code,
+        details: e?.responseData,
+      });
     }
   }
 }

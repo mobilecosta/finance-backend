@@ -44,13 +44,16 @@ export async function proxyRequest(
     if (parts.length) url += '?' + parts.join('&');
   }
 
+  const method = (options?.method ?? 'GET').toUpperCase();
+  const hasBody = method !== 'GET' && method !== 'HEAD' && options?.body !== undefined && options?.body !== null;
+
   const res = await fetch(url, {
-    method: options?.method ?? 'GET',
+    method,
     headers: {
       Authorization: `Bearer ${token}`,
       'Content-Type': 'application/json',
     },
-    body: options?.body ? JSON.stringify(options.body) : undefined,
+    body: hasBody ? JSON.stringify(options.body) : undefined,
   });
 
   const ct = res.headers.get('content-type');
@@ -62,9 +65,24 @@ export async function proxyRequest(
   }
 
   if (!res.ok) {
-    const msg = typeof data === 'object' ? data?.message || data?.error || JSON.stringify(data) : data;
+    let msg: string;
+    if (typeof data === 'object' && data !== null) {
+      if (typeof data.error === 'object' && data.error !== null) {
+        const code = data.error.code ? `[${data.error.code}] ` : '';
+        msg = `${code}${data.error.message || JSON.stringify(data.error)}`;
+      } else if (typeof data.message === 'string') {
+        msg = data.message;
+      } else if (typeof data.error === 'string') {
+        msg = data.error;
+      } else {
+        msg = JSON.stringify(data);
+      }
+    } else {
+      msg = String(data || `HTTP ${res.status}`);
+    }
     console.error('ACBr Proxy Error Details:', JSON.stringify(data, null, 2));
-    const error = new Error(String(msg));
+    const error = new Error(msg);
+    (error as any).statusCode = res.status;
     (error as any).responseData = data;
     throw error;
   }
