@@ -76,8 +76,11 @@ CREATE TABLE IF NOT EXISTS "tenants" (
     CONSTRAINT "tenants_pkey" PRIMARY KEY ("tenantId")
 );
 
--- Insert default tenant
-INSERT INTO "tenants" ("name", "updatedAt") VALUES ('Default', CURRENT_TIMESTAMP);
+-- Insert default tenant (idempotent)
+INSERT INTO "tenants" ("tenantId", "name", "updatedAt")
+VALUES (1, 'Default', CURRENT_TIMESTAMP)
+ON CONFLICT ("tenantId") DO NOTHING;
+SELECT setval(pg_get_serial_sequence('tenants', 'tenantId'), COALESCE((SELECT MAX("tenantId") FROM "tenants"), 1));
 
 -- Add tenantId column to users
 ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "tenantId" INTEGER NOT NULL DEFAULT 1;
