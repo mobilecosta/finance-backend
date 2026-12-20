@@ -38,5 +38,6 @@ router.delete('/clients/:id', clientController.deleteClient);
 router.get('/lookups/ibge', clientController.lookupIbge);
 router.get('/lookups/ctribnac', clientController.lookupCTribNac);
 router.get('/lookups/nbs', clientController.lookupNbs);
+router.get('/lookups/cnpj/:cnpj', clientController.lookupCnpj);
 
 export default router;

@@ -360,4 +360,71 @@ export class ClientController {
     const slice = filtered.slice(start, start + pageSize);
     res.json({ items: slice, hasNext: start + pageSize < filtered.length });
   }
+
+  async lookupCnpj(req: Req, res: Res) {
+    const digits = String(req.params.cnpj || '').replace(/\D/g, '');
+    if (digits.length !== 14) {
+      return res.status(400).json({ message: 'Informe um CNPJ válido com 14 dígitos.' });
+    }
+
+    try {
+      const response = await fetch(`https://receitaws.com.br/v1/cnpj/${digits}`, {
+        headers: { Accept: 'application/json' },
+      });
+
+      if (response.status === 429) {
+        return res.status(429).json({
+          message: 'Limite de consultas da ReceitaWS atingido. Aguarde alguns segundos e tente novamente.',
+        });
+      }
+
+      if (!response.ok) {
+        return res.status(response.status).json({
+          message: `Erro ao consultar CNPJ na ReceitaWS (HTTP ${response.status}).`,
+        });
+      }
+
+      const data: any = await response.json();
+      if (data?.status === 'ERROR') {
+        return res.status(404).json({ message: data.message || 'CNPJ não encontrado na ReceitaWS.' });
+      }
+
+      const cidade = String(data.municipio || '').trim();
+      const uf = String(data.uf || '').trim().toUpperCase();
+      let codigoMunicipio = '';
+      if (cidade && uf) {
+        try {
+          const ibgeList = await getIbgeList();
+          const normCidade = normalizeText(cidade);
+          const match = ibgeList.find(
+            (m) => normalizeText(m.nome) === normCidade && m.uf.toUpperCase() === uf
+          );
+          if (match) codigoMunicipio = match.codigo;
+        } catch {
+          // ignore IBGE match failure
+        }
+      }
+
+      res.json({
+        cpf_cnpj: digits,
+        nome_razao_social: String(data.nome || '').trim(),
+        nome_fantasia: String(data.fantasia || '').trim(),
+        inscricao_estadual: '',
+        inscricao_municipal: '',
+        email: String(data.email || '').trim(),
+        fone: String(data.telefone || '').trim(),
+        logradouro: String(data.logradouro || '').trim(),
+        numero: String(data.numero || '').trim(),
+        complemento: String(data.complemento || '').trim(),
+        bairro: String(data.bairro || '').trim(),
+        codigo_municipio: codigoMunicipio,
+        cidade,
+        uf,
+        cep: String(data.cep || '').replace(/\D/g, ''),
+      });
+    } catch (error) {
+      console.error('lookupCnpj error:', error);
+      res.status(502).json({ message: 'Erro ao consultar CNPJ na API ReceitaWS.' });
+    }
+  }
 }
