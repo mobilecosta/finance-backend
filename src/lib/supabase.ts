@@ -1,8 +1,8 @@
 import { createClient } from '@supabase/supabase-js';
 
-const supabaseUrl = process.env.SUPABASE_URL || '';
-const supabaseKey = process.env.SUPABASE_ANON_KEY || '';
-const supabaseServiceRole = process.env.SUPABASE_SERVICE_ROLE || '';
+const supabaseUrl = (process.env.SUPABASE_URL || '').trim().replace(/^["']|["']$/g, '');
+const supabaseKey = (process.env.SUPABASE_ANON_KEY || '').trim().replace(/^["']|["']$/g, '');
+const supabaseServiceRole = (process.env.SUPABASE_SERVICE_ROLE || '').trim().replace(/^["']|["']$/g, '');
 
 if (!supabaseUrl || !supabaseKey) {
   console.warn('SUPABASE_URL or SUPABASE_ANON_KEY not configured. Auth will fail.');

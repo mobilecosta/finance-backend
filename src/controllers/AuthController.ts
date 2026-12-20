@@ -17,9 +17,26 @@ type Req = {
 
 const auth = supabase.auth as any;
 
+function isUpstreamConnectionError(error: any): boolean {
+  const msg = String(error?.message || '').toLowerCase();
+  return msg.includes('fetch failed') || msg.includes('supabase not configured') || msg.includes('enotfound') || msg.includes('econnrefused');
+}
+
+async function ensureDefaultTenant(prisma: any) {
+  await prisma.tenant.upsert({
+    where: { tenantId: 1 },
+    update: {},
+    create: { tenantId: 1, name: 'Default' },
+  });
+}
+
 export class AuthController {
   async signup(req: Req, res: Res) {
-    const { email, password, fullName } = req.body;
+    const { email, password, fullName } = req.body || {};
+
+    if (!email || !password) {
+      return res.status(400).json({ message: 'Email e senha são obrigatórios' });
+    }
 
     try {
       const { data, error } = await auth.signUp({
@@ -32,11 +49,20 @@ export class AuthController {
         },
       });
 
-      if (error) return res.status(400).json({ message: error.message });
+      if (error) {
+        if (isUpstreamConnectionError(error)) {
+          console.error('Supabase connection error during signup:', error, error?.cause);
+          return res.status(503).json({
+            message: 'Serviço de autenticação indisponível. Verifique a configuração do Supabase (SUPABASE_URL/SUPABASE_ANON_KEY) e se o projeto está ativo.',
+          });
+        }
+        return res.status(400).json({ message: error.message });
+      }
       if (!data.user) return res.status(400).json({ message: 'Erro ao criar usuário' });
 
       const prisma = await getPrisma();
-      
+      await ensureDefaultTenant(prisma);
+
       // Upsert user in our database
       const user = await prisma.user.upsert({
         where: { openId: data.user.id },
@@ -55,7 +81,8 @@ export class AuthController {
       });
 
       res.status(201).json({
-        token: data.session?.access_token,
+        token: data.session?.access_token || null,
+        requiresEmailConfirmation: !data.session?.access_token,
         user: {
           id: user.openId,
           email: user.email,
@@ -70,7 +97,11 @@ export class AuthController {
   }
 
   async signin(req: Req, res: Res) {
-    const { email, password } = req.body;
+    const { email, password } = req.body || {};
+
+    if (!email || !password) {
+      return res.status(400).json({ message: 'Email e senha são obrigatórios' });
+    }
 
     try {
       const { data, error } = await auth.signInWithPassword({
@@ -78,11 +109,22 @@ export class AuthController {
         password,
       });
 
-      if (error) return res.status(401).json({ message: error.message });
-      if (!data.user) return res.status(401).json({ message: 'Credenciais inválidas' });
+      if (error) {
+        if (isUpstreamConnectionError(error)) {
+          console.error('Supabase connection error during signin:', error, error?.cause);
+          return res.status(503).json({
+            message: 'Serviço de autenticação indisponível. Verifique a configuração do Supabase (SUPABASE_URL/SUPABASE_ANON_KEY) e se o projeto está ativo.',
+          });
+        }
+        return res.status(401).json({ message: error.message });
+      }
+      if (!data.user || !data.session?.access_token) {
+        return res.status(401).json({ message: 'Credenciais inválidas' });
+      }
 
       const prisma = await getPrisma();
-      
+      await ensureDefaultTenant(prisma);
+
       const user = await prisma.user.upsert({
         where: { openId: data.user.id },
         update: {
@@ -98,7 +140,7 @@ export class AuthController {
       });
 
       res.json({
-        token: data.session?.access_token,
+        token: data.session.access_token,
         user: {
           id: user.openId,
           email: user.email,
