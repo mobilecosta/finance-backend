@@ -23,7 +23,11 @@ export const authMiddleware = async (req: Req, res: Res, next: Next) => {
     return res.status(401).json({ message: 'Token não fornecido' });
   }
 
-  const token = authHeader.split(' ')[1];
+  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : authHeader.split(' ')[1]?.trim();
+
+  if (!token || token === 'undefined' || token === 'null') {
+    return res.status(401).json({ message: 'Token não fornecido' });
+  }
 
   try {
     const { data: { user }, error } = await auth.getUser(token);
