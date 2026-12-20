@@ -18,6 +18,7 @@ model Tenant {
   accounts      Account[]
   categories    Category[]
   transactions  Transaction[]
+  clients       Client[]
 
   @@map("tenants")
 }
@@ -38,6 +39,7 @@ model User {
   accounts      Account[]
   categories    Category[]
   transactions  Transaction[]
+  clients       Client[]
 
   @@map("users")
 }
@@ -111,4 +113,34 @@ model Test {
   updatedAt   DateTime @updatedAt
 
   @@map("tests")
+}
+
+model Client {
+  id                 Int      @id @default(autoincrement())
+  tenantId           Int      @default(1)
+  tenant             Tenant   @relation(fields: [tenantId], references: [tenantId])
+  userId             String
+  user               User     @relation(fields: [userId], references: [openId])
+  cpfCnpj            String
+  nomeRazaoSocial    String
+  nomeFantasia       String?
+  inscricaoEstadual  String?
+  inscricaoMunicipal String?
+  fone               String?
+  email              String?
+  logradouro         String?
+  numero             String?
+  complemento        String?
+  bairro             String?
+  codigoMunicipio    String?
+  cidade             String?
+  uf                 String?
+  cep                String?
+  codigoPais         String?  @default("1058")
+  pais               String?  @default("Brasil")
+  isActive           Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@map("clients")
 }
