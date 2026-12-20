@@ -24,7 +24,7 @@ const prisma = new PrismaClient();
 async function runPrismaMigrations() {
   console.log('Executando migrações do Prisma...');
   try {
-    execSync('npx prisma migrate deploy', { stdio: 'inherit' });
+    execSync('node scripts/vercel-migrate.cjs', { stdio: 'inherit' });
     console.log('Migrações do Prisma executadas com sucesso.');
   } catch (error) {
     console.error('Erro ao executar migrações do Prisma:', error);

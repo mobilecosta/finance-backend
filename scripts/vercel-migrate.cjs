@@ -1,4 +1,4 @@
-const { execSync, spawnSync } = require('child_process');
+const { spawnSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
@@ -14,10 +14,21 @@ const env = {
   DATABASE_URL: migrationUrl,
 };
 
-function runPrisma(args) {
-  return spawnSync('npx', ['prisma', ...args], {
+const localPrismaBin = path.resolve(
+  process.cwd(),
+  'node_modules',
+  '.bin',
+  process.platform === 'win32' ? 'prisma.cmd' : 'prisma'
+);
+const useLocalBin = fs.existsSync(localPrismaBin);
+
+function runPrisma(args, { inherit = false } = {}) {
+  const command = useLocalBin ? localPrismaBin : 'npx';
+  const commandArgs = useLocalBin ? args : ['prisma', ...args];
+  return spawnSync(command, commandArgs, {
     env,
     encoding: 'utf8',
+    stdio: inherit ? 'inherit' : 'pipe',
   });
 }
 
@@ -45,17 +56,17 @@ if (combinedOutput.includes('P3005')) {
 
   for (const migration of migrations) {
     console.log(`[vercel-migrate] Marcando migration como aplicada: ${migration}`);
-    execSync(`npx prisma migrate resolve --applied "${migration}"`, {
-      stdio: 'inherit',
-      env,
-    });
+    const resolveResult = runPrisma(['migrate', 'resolve', '--applied', migration], { inherit: true });
+    if (resolveResult.status !== 0) {
+      process.exit(resolveResult.status || 1);
+    }
   }
 
   console.log('[vercel-migrate] Reexecutando prisma migrate deploy após baseline...');
-  execSync('npx prisma migrate deploy', {
-    stdio: 'inherit',
-    env,
-  });
+  const retryResult = runPrisma(['migrate', 'deploy'], { inherit: true });
+  if (retryResult.status !== 0) {
+    process.exit(retryResult.status || 1);
+  }
   console.log('[vercel-migrate] Baseline e migrations concluídos com sucesso.');
   process.exit(0);
 }

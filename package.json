@@ -13,7 +13,7 @@
     "test": "NODE_ENV=test NODE_OPTIONS=--experimental-vm-modules jest",
     "test:coverage": "NODE_ENV=test NODE_OPTIONS=--experimental-vm-modules jest --coverage && tsx scripts/saveCoverageReport.ts",
     "db:generate": "npx prisma generate",
-    "db:migrate": "npx prisma migrate deploy",
+    "db:migrate": "node scripts/vercel-migrate.cjs",
     "deploy": "vercel --prod"
   },
   "keywords": [],
