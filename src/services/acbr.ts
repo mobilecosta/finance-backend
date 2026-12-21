@@ -2,6 +2,31 @@ const ACBR_AUTH_URL = 'https://auth.acbr.api.br/realms/ACBrAPI/protocol/openid-c
 const ACBR_HOM_URL = 'https://hom.acbr.api.br';
 const ACBR_PROD_URL = 'https://prod.acbr.api.br';
 
+function decodeJwtPayload(token: string): Record<string, unknown> | null {
+  try {
+    const payload = token.split('.')[1];
+    if (!payload) return null;
+    const normalized = payload.replace(/-/g, '+').replace(/_/g, '/');
+    const padded = normalized + '='.repeat((4 - (normalized.length % 4)) % 4);
+    return JSON.parse(Buffer.from(padded, 'base64').toString('utf8'));
+  } catch {
+    return null;
+  }
+}
+
+function audienceValues(aud: unknown): string[] {
+  if (Array.isArray(aud)) return aud.map((item) => String(item).toLowerCase());
+  if (typeof aud === 'string') return [aud.toLowerCase()];
+  return [];
+}
+
+export function resolveAcbrApiEnvironment(token: string): 'homologacao' | 'producao' | null {
+  const audiences = audienceValues(decodeJwtPayload(token)?.aud);
+  if (audiences.some((aud) => aud.includes('hom.acbr.api.br'))) return 'homologacao';
+  if (audiences.some((aud) => aud.includes('prod.acbr.api.br'))) return 'producao';
+  return null;
+}
+
 export async function authenticate(clientId: string, clientSecret: string) {
   const body = new URLSearchParams({
     grant_type: 'client_credentials',
@@ -34,7 +59,11 @@ export async function proxyRequest(
     environment?: string;
   }
 ) {
-  const baseUrl = options?.environment === 'producao' ? ACBR_PROD_URL : ACBR_HOM_URL;
+  const tokenEnvironment = resolveAcbrApiEnvironment(token);
+  const baseUrl =
+    tokenEnvironment === 'producao' || (!tokenEnvironment && options?.environment === 'producao')
+      ? ACBR_PROD_URL
+      : ACBR_HOM_URL;
   let url = `${baseUrl}${path}`;
   if (options?.query) {
     const parts: string[] = [];

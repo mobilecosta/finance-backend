@@ -1,4 +1,4 @@
-import { authenticate, proxyRequest } from '../services/acbr.js';
+import { authenticate, proxyRequest, resolveAcbrApiEnvironment } from '../services/acbr.js';
 
 type Res = {
   status(code: number): Res;
@@ -40,12 +40,20 @@ export class AcbrController {
     }
     const token = authHeader.slice(7);
     const path = req.path;
+    const fiscalAmbiente = req.query.ambiente === 'producao' ? 'producao' : req.query.ambiente === 'homologacao' ? 'homologacao' : undefined;
+    const credentialEnvironment = resolveAcbrApiEnvironment(token);
+    if (credentialEnvironment === 'homologacao' && fiscalAmbiente === 'producao') {
+      return res.status(400).json({
+        message:
+          'As credenciais ACBr configuradas são de homologação (sandbox) e o token só vale para https://hom.acbr.api.br. A empresa está em Produção, e a API de produção recusa esse token. Altere o ambiente da empresa para Homologação ou configure credenciais de produção em Configurações > ACBr.',
+      });
+    }
     try {
       const data = await proxyRequest(path, token, {
         method: req.method,
         query: req.query,
         body: req.body,
-        environment: req.query.ambiente as string | undefined,
+        environment: credentialEnvironment || (req.query.ambiente as string | undefined),
       });
       res.json(data);
     } catch (e: any) {
