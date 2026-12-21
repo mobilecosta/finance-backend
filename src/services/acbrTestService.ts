@@ -198,9 +198,9 @@ export async function runAcbrTests(): Promise<AcbrTestResult> {
   }
 
   const companyData = {
-    cpf_cnpj: CNPJ, nome_razao_social: 'EMPRESA TESTE MANUS', nome_fantasia: 'TESTE MANUS',
-    email: 'teste@manus.ai', fone: '11999999999',
-    endereco: { logradouro: 'RUA TESTE', numero: '123', bairro: 'CENTRO', codigo_municipio: '3543303', cidade: 'Ribeirão Pires', uf: 'SP', cep: '01001000' }
+    cpf_cnpj: CNPJ, nome_razao_social: 'JFR TECNOLOGIA E SISTEMAS LTDA', nome_fantasia: 'CONCEITHO TECNOLOGIA',
+    email: 'fabio@conceitho.com', fone: '1123240346',
+    endereco: { logradouro: 'RUA COROADOS', numero: '315', bairro: 'VILA PIRES', codigo_municipio: '3547809', cidade: 'SANTO ANDRE', uf: 'SP', cep: '09195410' }
   };
   t = performance.now();
   try {
@@ -233,9 +233,9 @@ export async function runAcbrTests(): Promise<AcbrTestResult> {
   }
 
   const empresaUpdate = {
-    cpf_cnpj: CNPJ, nome_razao_social: 'EMPRESA TESTE MANUS', nome_fantasia: 'TESTE MANUS',
-    email: 'teste@manus.ai', fone: '11999999999', inscricao_municipal: '123456',
-    endereco: { logradouro: 'RUA TESTE', numero: '123', bairro: 'CENTRO', codigo_municipio: '3543303', cidade: 'Ribeirão Pires', uf: 'SP', cep: '01001000' }
+    cpf_cnpj: CNPJ, nome_razao_social: 'JFR TECNOLOGIA E SISTEMAS LTDA', nome_fantasia: 'CONCEITHO TECNOLOGIA',
+    email: 'fabio@conceitho.com', fone: '1123240346', inscricao_municipal: '123456',
+    endereco: { logradouro: 'RUA COROADOS', numero: '315', bairro: 'VILA PIRES', codigo_municipio: '3547809', cidade: 'SANTO ANDRE', uf: 'SP', cep: '09195410' }
   };
   t = performance.now();
   try {
@@ -294,7 +294,7 @@ export async function runAcbrTests(): Promise<AcbrTestResult> {
         xNome: 'João da Silva'
       },
       serv: {
-        locPrest: { cLocPrestacao: '3543303' },
+        locPrest: { cLocPrestacao: '3547809' },
         cServ: {
           cTribNac: '010701',
           cNBS: '101010000',
