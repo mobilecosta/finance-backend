@@ -6,6 +6,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { supabase } from '../src/lib/supabase.js';
+import { getPrisma } from '../src/lib/prisma.js';
 
 import financeRoutes from '../src/routes/finance.js';
 import authRoutes from '../src/routes/auth.js';
@@ -18,22 +19,6 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
-const { PrismaClient } = await import('@prisma/client') as any;
-
-function getDatabaseUrl(): string {
-  const url = process.env.DATABASE_URL || '';
-  if (url.includes('pooler.supabase.com') && !url.includes('pgbouncer=true')) {
-    const separator = url.includes('?') ? '&' : '?';
-    return `${url}${separator}pgbouncer=true`;
-  }
-  return url;
-}
-
-const prisma = new PrismaClient({
-  datasources: {
-    db: { url: getDatabaseUrl() },
-  },
-});
 
 // Migrations are handled during the build step in package.json
 const port = process.env.PORT || 3000;
@@ -90,8 +75,51 @@ window.onload = function() {
 </html>`);
 });
 
-app.get('/health', (req: any, res: any) => {
-  res.json({ status: 'ok', message: 'Backend is running' });
+app.get('/health', async (req: any, res: any) => {
+  if (req.query?.db !== '1' && req.query?.db !== 'true') {
+    return res.json({ status: 'ok', message: 'Backend is running' });
+  }
+
+  const databaseUrlConfigured = Boolean((process.env.DATABASE_URL || '').trim());
+  if (!databaseUrlConfigured) {
+    return res.status(503).json({
+      status: 'error',
+      databaseUrlConfigured: false,
+      message: 'DATABASE_URL não configurada no ambiente.',
+    });
+  }
+
+  try {
+    const prisma = await getPrisma();
+    await prisma.$queryRaw`SELECT 1`;
+    const tables: Record<string, boolean> = {};
+    for (const table of ['accounts', 'categories', 'transactions', 'clients', 'app_settings', 'tests']) {
+      try {
+        const rows = await prisma.$queryRawUnsafe(
+          `SELECT to_regclass('public."${table}"') AS exists`
+        );
+        tables[table] = Boolean(Array.isArray(rows) && rows[0]?.exists);
+      } catch {
+        tables[table] = false;
+      }
+    }
+    return res.json({
+      status: 'ok',
+      databaseUrlConfigured: true,
+      db: { ok: true, tables },
+    });
+  } catch (error: any) {
+    console.error('[health/db] error:', error);
+    return res.status(503).json({
+      status: 'error',
+      databaseUrlConfigured: true,
+      db: {
+        ok: false,
+        code: error?.code || error?.name || 'UNKNOWN',
+        message: String(error?.message || 'Erro desconhecido ao conectar no banco').slice(0, 300),
+      },
+    });
+  }
 });
 
 app.use('/api/auth', authRoutes);
@@ -103,6 +131,7 @@ app.use('/api/migration', migrationRoutes);
 
 app.get('/tests', async (req: any, res: any) => {
   try {
+    const prisma = await getPrisma();
     const latestTest = await (prisma as any).test.findFirst({
       orderBy: { createdAt: 'desc' },
     });
@@ -126,6 +155,7 @@ app.get('/tests', async (req: any, res: any) => {
 
 app.get('/tests/pdf', async (req: any, res: any) => {
   try {
+    const prisma = await getPrisma();
     const latestTest = await (prisma as any).test.findFirst({
       orderBy: { createdAt: 'desc' },
     });
@@ -144,6 +174,7 @@ app.get('/tests/pdf', async (req: any, res: any) => {
 
 app.get('/coverage', async (req: any, res: any) => {
   try {
+    const prisma = await getPrisma();
     const latestTest = await (prisma as any).test.findFirst({
       orderBy: { createdAt: 'desc' },
     });
@@ -188,6 +219,7 @@ app.post('/coverage', async (req: any, res: any) => {
       data.reportPdf = Buffer.from(reportPdf, 'base64');
     }
 
+    const prisma = await getPrisma();
     const saved = await (prisma as any).test.create({ data });
 
     res.status(201).json({ message: 'Relatório salvo com sucesso', id: saved.id });

@@ -15,6 +15,24 @@ type Req = {
   user?: any;
 };
 
+function handleFinanceError(error: any, res: Res) {
+  console.error('[FinanceController] error:', error);
+  const code = error?.code || error?.name;
+  let message = 'Erro interno no servidor ao acessar o banco de dados.';
+  if (code === 'P1001') {
+    message = 'Não foi possível conectar ao banco de dados (P1001).';
+  } else if (code === 'P2021') {
+    message = 'Tabela do banco de dados não encontrada (P2021). Execute as migrations.';
+  } else if (code === 'P2022') {
+    message = 'Coluna do banco de dados não encontrada (P2022). Execute as migrations.';
+  } else if (code === 'P2024') {
+    message = 'Tempo esgotado no pool de conexões do banco de dados (P2024).';
+  } else if (typeof code === 'string' && code.startsWith('P')) {
+    message = `Erro de banco de dados (${code}).`;
+  }
+  res.status(500).json({ message, error: message, code: code || undefined });
+}
+
 export class FinanceController {
   async getDashboard(req: Req, res: Res) {
     const user = req.user;
@@ -92,7 +110,7 @@ export class FinanceController {
       });
     } catch (error) {
       console.error('Dashboard error:', error);
-      res.status(500).json({ error: 'Internal server error' });
+      handleFinanceError(error, res);
     }
   }
 
@@ -115,7 +133,7 @@ export class FinanceController {
       ]);
       res.json(paginatedResponse(accounts, total, pageSize, skip));
     } catch (error) {
-      res.status(500).json({ error: 'Internal server error' });
+      handleFinanceError(error, res);
     }
   }
 
@@ -127,7 +145,7 @@ export class FinanceController {
       if (!account) return res.status(404).json({ error: 'Account not found' });
       res.json(account);
     } catch (error) {
-      res.status(500).json({ error: 'Internal server error' });
+      handleFinanceError(error, res);
     }
   }
 
@@ -149,7 +167,7 @@ export class FinanceController {
       });
       res.status(201).json(account);
     } catch (error) {
-      res.status(500).json({ error: 'Internal server error' });
+      handleFinanceError(error, res);
     }
   }
 
@@ -164,7 +182,7 @@ export class FinanceController {
       });
       res.json(account);
     } catch (error) {
-      res.status(500).json({ error: 'Internal server error' });
+      handleFinanceError(error, res);
     }
   }
 
@@ -175,7 +193,7 @@ export class FinanceController {
       await prisma.account.delete({ where: { id: Number(id) } });
       res.json({ message: 'Account deleted' });
     } catch (error) {
-      res.status(500).json({ error: 'Internal server error' });
+      handleFinanceError(error, res);
     }
   }
 
@@ -198,7 +216,7 @@ export class FinanceController {
       ]);
       res.json(paginatedResponse(categories, total, pageSize, skip));
     } catch (error) {
-      res.status(500).json({ error: 'Internal server error' });
+      handleFinanceError(error, res);
     }
   }
 
@@ -210,7 +228,7 @@ export class FinanceController {
       if (!category) return res.status(404).json({ error: 'Category not found' });
       res.json(category);
     } catch (error) {
-      res.status(500).json({ error: 'Internal server error' });
+      handleFinanceError(error, res);
     }
   }
 
@@ -231,7 +249,7 @@ export class FinanceController {
       });
       res.status(201).json(category);
     } catch (error) {
-      res.status(500).json({ error: 'Internal server error' });
+      handleFinanceError(error, res);
     }
   }
 
@@ -246,7 +264,7 @@ export class FinanceController {
       });
       res.json(category);
     } catch (error) {
-      res.status(500).json({ error: 'Internal server error' });
+      handleFinanceError(error, res);
     }
   }
 
@@ -257,7 +275,7 @@ export class FinanceController {
       await prisma.category.delete({ where: { id: Number(id) } });
       res.json({ message: 'Category deleted' });
     } catch (error) {
-      res.status(500).json({ error: 'Internal server error' });
+      handleFinanceError(error, res);
     }
   }
 
@@ -282,7 +300,7 @@ export class FinanceController {
       ]);
       res.json(paginatedResponse(transactions, total, pageSize, skip));
     } catch (error) {
-      res.status(500).json({ error: 'Internal server error' });
+      handleFinanceError(error, res);
     }
   }
 
@@ -319,7 +337,7 @@ export class FinanceController {
 
       res.status(201).json(transaction);
     } catch (error) {
-      res.status(500).json({ error: 'Internal server error' });
+      handleFinanceError(error, res);
     }
   }
 
@@ -364,7 +382,7 @@ export class FinanceController {
 
       res.json(transaction);
     } catch (error) {
-      res.status(500).json({ error: 'Internal server error' });
+      handleFinanceError(error, res);
     }
   }
 
@@ -397,7 +415,7 @@ export class FinanceController {
 
       res.json({ message: 'Transaction deleted' });
     } catch (error) {
-      res.status(500).json({ error: 'Internal server error' });
+      handleFinanceError(error, res);
     }
   }
 }
