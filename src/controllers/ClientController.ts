@@ -72,9 +72,65 @@ const CTRIBNAC_CATALOG = [
   { codigo: '171901', descricao: 'Contabilidade, inclusive serviços técnicos e auxiliares' },
   { codigo: '172001', descricao: 'Consultoria e assessoria econômica ou financeira' },
   { codigo: '230101', descricao: 'Serviços de programação e comunicação visual, desenho industrial e congêneres' },
-  { codigo: '250100', descricao: 'Funerais e serviços correlatos' },
-  { codigo: '400100', descricao: 'Obras de arte sob encomenda' },
+  { codigo: '250101', descricao: 'Funerais e serviços correlatos' },
+  { codigo: '400101', descricao: 'Obras de arte sob encomenda' },
 ];
+
+const PADRAO_ITEM_LISTA_SERVICO_CODES: string[] = [
+  '01.01', '01.02', '01.03', '01.04', '01.05', '01.06', '01.07', '01.08', '01.09',
+  '02.01',
+  '03.02', '03.03', '03.04', '03.05',
+  '04.01', '04.02', '04.03', '04.04', '04.05', '04.06', '04.07', '04.08', '04.09', '04.10', '04.11', '04.12', '04.13', '04.14', '04.15', '04.16', '04.17', '04.18', '04.19', '04.20', '04.21', '04.22', '04.23',
+  '05.01', '05.02', '05.03', '05.04', '05.05', '05.06', '05.07', '05.08', '05.09',
+  '06.01', '06.02', '06.03', '06.04', '06.05', '06.06',
+  '07.01', '07.02', '07.03', '07.04', '07.05', '07.06', '07.07', '07.08', '07.09', '07.10', '07.11', '07.12', '07.13', '07.16', '07.17', '07.18', '07.19', '07.20', '07.21', '07.22',
+  '08.01', '08.02',
+  '09.01', '09.02', '09.03',
+  '10.01', '10.02', '10.03', '10.04', '10.05', '10.06', '10.07', '10.08', '10.09', '10.10',
+  '11.01', '11.02', '11.03', '11.04', '11.05',
+  '12.01', '12.02', '12.03', '12.04', '12.05', '12.06', '12.07', '12.08', '12.09', '12.10', '12.11', '12.12', '12.13', '12.14', '12.15', '12.16', '12.17',
+  '13.02', '13.03', '13.04', '13.05',
+  '14.01', '14.02', '14.03', '14.04', '14.05', '14.06', '14.07', '14.08', '14.09', '14.10', '14.11', '14.12', '14.13', '14.14',
+  '15.01', '15.02', '15.03', '15.04', '15.05', '15.06', '15.07', '15.08', '15.09', '15.10', '15.11', '15.12', '15.13', '15.14', '15.15', '15.16', '15.17', '15.18',
+  '16.01', '16.02',
+  '17.01', '17.02', '17.03', '17.04', '17.05', '17.06', '17.08', '17.09', '17.10', '17.11', '17.12', '17.13', '17.14', '17.15', '17.16', '17.17', '17.18', '17.19', '17.20', '17.21', '17.22', '17.23', '17.24', '17.25',
+  '18.01',
+  '19.01',
+  '20.01', '20.02', '20.03',
+  '21.01',
+  '22.01',
+  '23.01',
+  '24.01',
+  '25.01', '25.02', '25.03', '25.04', '25.05',
+  '26.01',
+  '27.01',
+  '28.01',
+  '29.01',
+  '30.01',
+  '31.01',
+  '32.01',
+  '33.01',
+  '34.01',
+  '35.01',
+  '36.01',
+  '37.01',
+  '38.01',
+  '39.01',
+  '40.01',
+];
+
+const PADRAO_DESC_BY_CODE = new Map<string, string>(
+  CTRIBNAC_CATALOG.map((item) => [
+    `${item.codigo.slice(0, 2)}.${item.codigo.slice(2, 4)}`,
+    item.descricao,
+  ])
+);
+
+const PADRAO_CTRIBNAC_CATALOG: Array<{ codigo: string; descricao: string }> =
+  PADRAO_ITEM_LISTA_SERVICO_CODES.map((codigo) => ({
+    codigo,
+    descricao: PADRAO_DESC_BY_CODE.get(codigo) || `Item ${codigo} da Lista de Serviços (LC 116/2003)`,
+  }));
 
 const NBS_CATALOG = [
   { codigo: '101010000', descricao: 'Serviços de construção de edificações residenciais e não residenciais / Serviços gerais (Padrão)' },
@@ -315,22 +371,27 @@ export class ClientController {
 
   async lookupCTribNac(req: Req, res: Res) {
     const search = normalizeText(String(req.query.search || req.query.filter || ''));
+    const provedor = String(req.query.provedor || 'nacional').toLowerCase();
     const { page, pageSize } = parsePagination(req.query);
 
-    let items: Array<{ codigo: string; descricao: string }> = CTRIBNAC_CATALOG;
-    try {
-      const prisma = await getPrisma();
-      const dbRows: any[] = await prisma.$queryRawUnsafe('SELECT * FROM "nfse_ctribnac" LIMIT 500');
-      if (Array.isArray(dbRows) && dbRows.length > 0) {
-        items = dbRows
-          .map((r) => ({
-            codigo: String(r.codigo ?? r.ctribnac ?? r.code ?? r.id ?? '').trim(),
-            descricao: String(r.descricao ?? r.description ?? r.nome ?? '').trim(),
-          }))
-          .filter((r) => r.codigo);
+    let items: Array<{ codigo: string; descricao: string }> =
+      provedor === 'padrao' ? PADRAO_CTRIBNAC_CATALOG : CTRIBNAC_CATALOG;
+
+    if (provedor !== 'padrao') {
+      try {
+        const prisma = await getPrisma();
+        const dbRows: any[] = await prisma.$queryRawUnsafe('SELECT * FROM "nfse_ctribnac" LIMIT 500');
+        if (Array.isArray(dbRows) && dbRows.length > 0) {
+          items = dbRows
+            .map((r) => ({
+              codigo: String(r.codigo ?? r.ctribnac ?? r.code ?? r.id ?? '').trim(),
+              descricao: String(r.descricao ?? r.description ?? r.nome ?? '').trim(),
+            }))
+            .filter((r) => r.codigo);
+        }
+      } catch {
+        // Fallback to built-in catalog when table does not exist
       }
-    } catch {
-      // Fallback to built-in catalog when table does not exist
     }
 
     const filtered = search
