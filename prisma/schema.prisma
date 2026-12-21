@@ -19,6 +19,7 @@ model Tenant {
   categories    Category[]
   transactions  Transaction[]
   clients       Client[]
+  appSettings   AppSetting[]
 
   @@map("tenants")
 }
@@ -40,6 +41,7 @@ model User {
   categories    Category[]
   transactions  Transaction[]
   clients       Client[]
+  appSettings   AppSetting[]
 
   @@map("users")
 }
@@ -143,4 +145,19 @@ model Client {
   updatedAt          DateTime @updatedAt
 
   @@map("clients")
+}
+
+model AppSetting {
+  id        Int      @id @default(autoincrement())
+  tenantId  Int      @default(1)
+  tenant    Tenant   @relation(fields: [tenantId], references: [tenantId])
+  userId    String
+  user      User     @relation(fields: [userId], references: [openId])
+  key       String
+  value     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, key])
+  @@map("app_settings")
 }

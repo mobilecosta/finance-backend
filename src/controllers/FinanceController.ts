@@ -19,14 +19,35 @@ export class FinanceController {
   async getDashboard(req: Req, res: Res) {
     const user = req.user;
     const userId = user.id;
+    const period = String(req.query.period || 'month');
+    const yearParam = parseInt(String(req.query.year || ''), 10);
+    const monthParam = parseInt(String(req.query.month || ''), 10);
 
     try {
       const prisma = await getPrisma();
       const accounts = await prisma.account.findMany({ where: { userId: String(userId) } });
-      const allTransactions = await prisma.transaction.findMany({
+      const rawTransactions = await prisma.transaction.findMany({
         where: { userId: String(userId) },
         include: { category: true },
         orderBy: { date: 'desc' },
+      });
+
+      const allTransactions = rawTransactions.filter((t: any) => {
+        const dateStr = String(t.date || '');
+        if (!Number.isFinite(yearParam)) return true;
+        const yearPrefix = String(yearParam).padStart(4, '0');
+        if (period === 'year' || !Number.isFinite(monthParam) || monthParam < 1 || monthParam > 12) {
+          return dateStr.startsWith(`${yearPrefix}-`);
+        }
+        if (period === 'quarter') {
+          const quarterStart = Math.floor((monthParam - 1) / 3) * 3 + 1;
+          const quarterMonths = [quarterStart, quarterStart + 1, quarterStart + 2].map(
+            (m) => `${yearPrefix}-${String(m).padStart(2, '0')}`
+          );
+          return quarterMonths.some((prefix) => dateStr.startsWith(prefix));
+        }
+        const monthPrefix = `${yearPrefix}-${String(monthParam).padStart(2, '0')}`;
+        return dateStr.startsWith(monthPrefix);
       });
 
       const totalBalance = accounts.reduce((acc: number, curr: any) => acc + Number(curr.balance), 0);
@@ -42,7 +63,9 @@ export class FinanceController {
         if (t.type === 'income') monthMap[month].income += Number(t.amount);
         else monthMap[month].expense += Number(t.amount);
       }
-      const monthlyData = Object.entries(monthMap).map(([month, data]) => ({ month, ...data }));
+      const monthlyData = Object.entries(monthMap)
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([month, data]) => ({ month, ...data }));
 
       const catMap: Record<string, { amount: number; count: number }> = {};
       for (const t of allTransactions) {
