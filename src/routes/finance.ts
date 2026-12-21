@@ -1,11 +1,13 @@
 import { Router } from 'express';
 import { FinanceController } from '../controllers/FinanceController.js';
 import { ClientController } from '../controllers/ClientController.js';
+import { SettingsController } from '../controllers/SettingsController.js';
 import { authMiddleware } from '../middlewares/auth.js';
 
 const router = Router();
 const financeController = new FinanceController();
 const clientController = new ClientController();
+const settingsController = new SettingsController();
 
 // Todas as rotas de finanças requerem autenticação
 router.use(authMiddleware);
@@ -39,5 +41,9 @@ router.get('/lookups/ibge', clientController.lookupIbge);
 router.get('/lookups/ctribnac', clientController.lookupCTribNac);
 router.get('/lookups/nbs', clientController.lookupNbs);
 router.get('/lookups/cnpj/:cnpj', clientController.lookupCnpj);
+
+router.get('/settings/acbr', settingsController.getAcbrSettings);
+router.put('/settings/acbr', settingsController.saveAcbrSettings);
+router.delete('/settings/acbr', settingsController.deleteAcbrSettings);
 
 export default router;
