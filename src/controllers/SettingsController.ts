@@ -15,8 +15,33 @@ type Req = {
 const ACBR_SETTING_KEY = 'acbr_credentials';
 const MIGRATION_TABS_SETTING_KEY = 'migration_tabs';
 const COMPANY_ACBR_ENVS_SETTING_KEY = 'company_acbr_environments';
+const COMPANY_ACBR_PROVIDERS_SETTING_KEY = 'company_acbr_providers';
 
 export class SettingsController {
+  private async readCompanyProviders(
+    prisma: any,
+    userId: string
+  ): Promise<Record<string, 'nacional' | 'padrao'>> {
+    const row = await prisma.appSetting.findUnique({
+      where: { userId_key: { userId, key: COMPANY_ACBR_PROVIDERS_SETTING_KEY } },
+    });
+    const providers: Record<string, 'nacional' | 'padrao'> = {};
+    if (!row?.value) return providers;
+    try {
+      const parsed = JSON.parse(row.value);
+      if (parsed && typeof parsed === 'object') {
+        for (const [k, v] of Object.entries(parsed)) {
+          if (v === 'padrao' || v === 'nacional') {
+            providers[k] = v;
+          }
+        }
+      }
+    } catch {
+      return {};
+    }
+    return providers;
+  }
+
   async getAcbrSettings(req: Req, res: Res) {
     const userId = String(req.user.id);
     try {
@@ -135,8 +160,10 @@ export class SettingsController {
         where: { userId_key: { userId, key: COMPANY_ACBR_ENVS_SETTING_KEY } },
       });
 
+      const providers = await this.readCompanyProviders(prisma, userId);
+
       if (!row?.value) {
-        return res.json({ environments: {} });
+        return res.json({ environments: {}, providers });
       }
 
       try {
@@ -149,9 +176,9 @@ export class SettingsController {
             }
           }
         }
-        return res.json({ environments });
+        return res.json({ environments, providers });
       } catch {
-        return res.json({ environments: {} });
+        return res.json({ environments: {}, providers });
       }
     } catch (error) {
       console.error('getCompanyAcbrEnvironments error:', error);
@@ -163,19 +190,27 @@ export class SettingsController {
     const userId = String(req.user.id);
     const tenantId = Number(req.user.tenantId) || 1;
     const digits = String(req.body?.cpfCnpj || '').replace(/\D/g, '');
+    const hasAmbiente = req.body?.ambiente === 'producao' || req.body?.ambiente === 'homologacao';
+    const hasProvedor = req.body?.provedor === 'padrao' || req.body?.provedor === 'nacional';
     const ambiente = req.body?.ambiente === 'producao' ? 'producao' : 'homologacao';
+    const provedor = req.body?.provedor === 'padrao' ? 'padrao' : 'nacional';
 
     if (!digits) {
       return res.status(400).json({ message: 'CPF/CNPJ da empresa é obrigatório.' });
     }
+    if (!hasAmbiente && !hasProvedor) {
+      return res.status(400).json({ message: 'Informe o ambiente ou o provedor da empresa.' });
+    }
 
     try {
       const prisma = await getPrisma();
+      let environments: Record<string, 'homologacao' | 'producao'> = {};
+      let providers: Record<string, 'nacional' | 'padrao'> = {};
+
       const existing = await prisma.appSetting.findUnique({
         where: { userId_key: { userId, key: COMPANY_ACBR_ENVS_SETTING_KEY } },
       });
 
-      let environments: Record<string, 'homologacao' | 'producao'> = {};
       if (existing?.value) {
         try {
           const parsed = JSON.parse(existing.value);
@@ -187,21 +222,44 @@ export class SettingsController {
         }
       }
 
-      environments[digits] = ambiente;
-      const payload = JSON.stringify(environments);
+      if (hasAmbiente) {
+        environments[digits] = ambiente;
+        await prisma.appSetting.upsert({
+          where: { userId_key: { userId, key: COMPANY_ACBR_ENVS_SETTING_KEY } },
+          update: { value: JSON.stringify(environments) },
+          create: {
+            tenantId,
+            userId,
+            key: COMPANY_ACBR_ENVS_SETTING_KEY,
+            value: JSON.stringify(environments),
+          },
+        });
+      }
 
-      await prisma.appSetting.upsert({
-        where: { userId_key: { userId, key: COMPANY_ACBR_ENVS_SETTING_KEY } },
-        update: { value: payload },
-        create: {
-          tenantId,
-          userId,
-          key: COMPANY_ACBR_ENVS_SETTING_KEY,
-          value: payload,
-        },
+      if (hasProvedor) {
+        providers = await this.readCompanyProviders(prisma, userId);
+        providers[digits] = provedor;
+        await prisma.appSetting.upsert({
+          where: { userId_key: { userId, key: COMPANY_ACBR_PROVIDERS_SETTING_KEY } },
+          update: { value: JSON.stringify(providers) },
+          create: {
+            tenantId,
+            userId,
+            key: COMPANY_ACBR_PROVIDERS_SETTING_KEY,
+            value: JSON.stringify(providers),
+          },
+        });
+      } else {
+        providers = await this.readCompanyProviders(prisma, userId);
+      }
+
+      res.json({
+        cpfCnpj: digits,
+        ambiente: hasAmbiente ? ambiente : environments[digits],
+        provedor: providers[digits] || 'nacional',
+        environments,
+        providers,
       });
-
-      res.json({ cpfCnpj: digits, ambiente, environments });
     } catch (error) {
       console.error('saveCompanyAcbrEnvironment error:', error);
       res.status(500).json({ message: 'Erro ao salvar ambiente ACBr da empresa.' });
