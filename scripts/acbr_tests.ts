@@ -7,7 +7,7 @@ const BASE_URL_HOM = 'https://hom.acbr.api.br';
 const AUTH_URL = 'https://auth.acbr.api.br/realms/ACBrAPI/protocol/openid-connect/token';
 const CLIENT_ID = '1l7JPNYuvVqpJUtGW1Zi';
 const CLIENT_SECRET = 'bINzBI5iyXU3kYu0BdhWY2wrDEkJQUCJ';
-const CNPJ = '66549275000197';
+const CNPJ = '10480616000160';
 
 interface TestStep {
   suite: string;
