@@ -271,14 +271,18 @@ export async function runAcbrTests(): Promise<AcbrTestResult> {
     steps.push({ suite: 'ACBr Issue NFS-e Tests', name: 'should authenticate with real credentials', method: 'POST', url: AUTH_URL, status: 'fail', durationMs: elapsed(t), errorMessage: e.message });
   }
 
+  const brtNow = new Date(Date.now() - 3 * 60 * 60 * 1000);
+  const dCompetBrt = `${brtNow.getUTCFullYear()}-${String(brtNow.getUTCMonth() + 1).padStart(2, '0')}-${String(brtNow.getUTCDate()).padStart(2, '0')}`;
+  const dhEmiBrt = `${dCompetBrt}T${String(brtNow.getUTCHours()).padStart(2, '0')}:${String(brtNow.getUTCMinutes()).padStart(2, '0')}:${String(brtNow.getUTCSeconds()).padStart(2, '0')}-03:00`;
+
   const dpsData = {
     provedor: 'nacional',
     ambiente: 'homologacao',
     referencia: 'TESTE-MANUS-' + Date.now(),
     infDPS: {
       tpAmb: 2,
-      dhEmi: new Date().toISOString(),
-      dCompet: new Date().toISOString().split('T')[0],
+      dhEmi: dhEmiBrt,
+      dCompet: dCompetBrt,
       prest: {
         CNPJ: CNPJ,
         regTrib: {
