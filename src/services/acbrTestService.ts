@@ -296,7 +296,7 @@ export async function runAcbrTests(): Promise<AcbrTestResult> {
       serv: {
         locPrest: { cLocPrestacao: '3543303' },
         cServ: {
-          cTribNac: '010700',
+          cTribNac: '010701',
           cNBS: '101010000',
           xDescServ: 'Desenvolvimento de software sob encomenda'
         }
