@@ -17,30 +17,31 @@ const MIGRATION_TABS_SETTING_KEY = 'migration_tabs';
 const COMPANY_ACBR_ENVS_SETTING_KEY = 'company_acbr_environments';
 const COMPANY_ACBR_PROVIDERS_SETTING_KEY = 'company_acbr_providers';
 
-export class SettingsController {
-  private async readCompanyProviders(
-    prisma: any,
-    userId: string
-  ): Promise<Record<string, 'nacional' | 'padrao'>> {
-    const row = await prisma.appSetting.findUnique({
-      where: { userId_key: { userId, key: COMPANY_ACBR_PROVIDERS_SETTING_KEY } },
-    });
-    const providers: Record<string, 'nacional' | 'padrao'> = {};
-    if (!row?.value) return providers;
-    try {
-      const parsed = JSON.parse(row.value);
-      if (parsed && typeof parsed === 'object') {
-        for (const [k, v] of Object.entries(parsed)) {
-          if (v === 'padrao' || v === 'nacional') {
-            providers[k] = v;
-          }
+async function readCompanyProviders(
+  prisma: any,
+  userId: string
+): Promise<Record<string, 'nacional' | 'padrao'>> {
+  const row = await prisma.appSetting.findUnique({
+    where: { userId_key: { userId, key: COMPANY_ACBR_PROVIDERS_SETTING_KEY } },
+  });
+  const providers: Record<string, 'nacional' | 'padrao'> = {};
+  if (!row?.value) return providers;
+  try {
+    const parsed = JSON.parse(row.value);
+    if (parsed && typeof parsed === 'object') {
+      for (const [k, v] of Object.entries(parsed)) {
+        if (v === 'padrao' || v === 'nacional') {
+          providers[k] = v;
         }
       }
-    } catch {
-      return {};
     }
-    return providers;
+  } catch {
+    return {};
   }
+  return providers;
+}
+
+export class SettingsController {
 
   async getAcbrSettings(req: Req, res: Res) {
     const userId = String(req.user.id);
@@ -160,7 +161,7 @@ export class SettingsController {
         where: { userId_key: { userId, key: COMPANY_ACBR_ENVS_SETTING_KEY } },
       });
 
-      const providers = await this.readCompanyProviders(prisma, userId);
+      const providers = await readCompanyProviders(prisma, userId);
 
       if (!row?.value) {
         return res.json({ environments: {}, providers });
@@ -237,7 +238,7 @@ export class SettingsController {
       }
 
       if (hasProvedor) {
-        providers = await this.readCompanyProviders(prisma, userId);
+        providers = await readCompanyProviders(prisma, userId);
         providers[digits] = provedor;
         await prisma.appSetting.upsert({
           where: { userId_key: { userId, key: COMPANY_ACBR_PROVIDERS_SETTING_KEY } },
@@ -250,7 +251,7 @@ export class SettingsController {
           },
         });
       } else {
-        providers = await this.readCompanyProviders(prisma, userId);
+        providers = await readCompanyProviders(prisma, userId);
       }
 
       res.json({
