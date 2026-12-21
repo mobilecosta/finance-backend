@@ -285,18 +285,29 @@ export class FinanceController {
     const user = req.user;
     const userId = user.id;
     const { page, pageSize, skip } = parsePagination(req.query);
+    const yearParam = parseInt(String(req.query.year || ''), 10);
+    const monthParam = parseInt(String(req.query.month || ''), 10);
+    const where: { userId: string; date?: { startsWith: string } } = { userId: String(userId) };
+
+    if (Number.isFinite(yearParam) && yearParam >= 1) {
+      if (Number.isFinite(monthParam) && monthParam >= 1 && monthParam <= 12) {
+        where.date = { startsWith: `${yearParam}-${String(monthParam).padStart(2, '0')}` };
+      } else {
+        where.date = { startsWith: String(yearParam) };
+      }
+    }
 
     try {
       const prisma = await getPrisma();
       const [transactions, total] = await Promise.all([
         prisma.transaction.findMany({
-          where: { userId: String(userId) },
+          where,
           include: { category: true, account: true },
           orderBy: { date: 'desc' },
           skip,
           take: pageSize,
         }),
-        prisma.transaction.count({ where: { userId: String(userId) } }),
+        prisma.transaction.count({ where }),
       ]);
       res.json(paginatedResponse(transactions, total, pageSize, skip));
     } catch (error) {
