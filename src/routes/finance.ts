@@ -46,4 +46,10 @@ router.get('/settings/acbr', settingsController.getAcbrSettings);
 router.put('/settings/acbr', settingsController.saveAcbrSettings);
 router.delete('/settings/acbr', settingsController.deleteAcbrSettings);
 
+router.get('/settings/migration-tabs', settingsController.getMigrationTabsSettings);
+router.put('/settings/migration-tabs', settingsController.saveMigrationTabsSettings);
+
+router.get('/settings/company-acbr-environments', settingsController.getCompanyAcbrEnvironments);
+router.put('/settings/company-acbr-environments', settingsController.saveCompanyAcbrEnvironment);
+
 export default router;
