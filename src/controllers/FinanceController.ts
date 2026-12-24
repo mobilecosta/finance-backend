@@ -315,6 +315,33 @@ export class FinanceController {
     }
   }
 
+  async listSaldosFinanceiros(req: Req, res: Res) {
+    const { page, pageSize, skip } = parsePagination(req.query);
+    try {
+      const prisma = await getPrisma();
+      const [rows, total] = await Promise.all([
+        prisma.saldoFinanceiro.findMany({
+          orderBy: [{ ano: 'desc' }, { mes: 'desc' }],
+          skip,
+          take: pageSize,
+        }),
+        prisma.saldoFinanceiro.count(),
+      ]);
+      const items = rows.map((row: any) => ({
+        id: row.id,
+        ano: row.ano,
+        mes: row.mes,
+        totalEntradas: Number(row.totalEntradas),
+        totalSaidas: Number(row.totalSaidas),
+        saldoAnterior: Number(row.saldoAnterior),
+        saldo: Number(row.saldo),
+      }));
+      res.json(paginatedResponse(items, total, pageSize, skip));
+    } catch (error) {
+      handleFinanceError(error, res);
+    }
+  }
+
   async getSaldoFinanceiro(req: Req, res: Res) {
     const now = new Date();
     const ano = parseInt(String(req.query.year || now.getFullYear()), 10);
