@@ -76,7 +76,7 @@ export class FinanceController {
       if (period === 'quarter' && Number.isFinite(monthParam) && monthParam >= 1 && monthParam <= 12) {
         balanceMonth = Math.floor((monthParam - 1) / 3) * 3 + 3;
       }
-      const saldoFinanceiro = await getSaldoFinanceiro(prisma, String(userId), balanceYear, balanceMonth);
+      const saldoFinanceiro = await getSaldoFinanceiro(prisma, balanceYear, balanceMonth);
       const totalBalance = saldoFinanceiro.saldo;
       const totalIncome = allTransactions.filter((t: any) => t.type === 'income').reduce((acc: number, t: any) => acc + Number(t.amount), 0);
       const totalExpense = allTransactions.filter((t: any) => t.type === 'expense').reduce((acc: number, t: any) => acc + Number(t.amount), 0);
@@ -293,7 +293,6 @@ export class FinanceController {
   // ============ TRANSACTIONS ============
 
   async getSaldoFinanceiro(req: Req, res: Res) {
-    const userId = String(req.user.id);
     const now = new Date();
     const ano = parseInt(String(req.query.year || now.getFullYear()), 10);
     const mes = parseInt(String(req.query.month || now.getMonth() + 1), 10);
@@ -304,7 +303,7 @@ export class FinanceController {
 
     try {
       const prisma = await getPrisma();
-      const saldoFinanceiro = await getSaldoFinanceiro(prisma, userId, ano, mes);
+      const saldoFinanceiro = await getSaldoFinanceiro(prisma, ano, mes);
       res.json(saldoFinanceiro);
     } catch (error) {
       handleFinanceError(error, res);
@@ -341,7 +340,7 @@ export class FinanceController {
       ]);
       const saldoFinanceiro =
         Number.isFinite(yearParam) && Number.isFinite(monthParam) && monthParam >= 1 && monthParam <= 12
-          ? await getSaldoFinanceiro(prisma, String(userId), yearParam, monthParam)
+          ? await getSaldoFinanceiro(prisma, yearParam, monthParam)
           : null;
       res.json({
         ...paginatedResponse(transactions, total, pageSize, skip),
@@ -382,7 +381,7 @@ export class FinanceController {
           }
         }
       });
-      await refreshSaldosFinanceiros(prisma, String(userId));
+      await refreshSaldosFinanceiros(prisma);
 
       res.status(201).json(transaction);
     } catch (error) {
@@ -428,7 +427,7 @@ export class FinanceController {
           data: { balance: { increment: diff } }
         });
       }
-      await refreshSaldosFinanceiros(prisma, String(oldTransaction.userId));
+      await refreshSaldosFinanceiros(prisma);
 
       res.json(transaction);
     } catch (error) {
@@ -462,7 +461,7 @@ export class FinanceController {
           }
         }
       });
-      await refreshSaldosFinanceiros(prisma, String(transaction.userId));
+      await refreshSaldosFinanceiros(prisma);
 
       res.json({ message: 'Transaction deleted' });
     } catch (error) {

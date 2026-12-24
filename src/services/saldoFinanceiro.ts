@@ -34,13 +34,11 @@ function toNumber(value: unknown): number {
 
 export async function getSaldoFinanceiro(
   prisma: any,
-  userId: string,
   ano: number,
   mes: number,
   tenantId = 1
 ): Promise<SaldoFinanceiroView> {
   const transactions = await prisma.transaction.findMany({
-    where: { userId: String(userId) },
     select: { date: true, type: true, amount: true },
   });
 
@@ -84,7 +82,7 @@ export async function getSaldoFinanceiro(
     };
 
     await prisma.saldoFinanceiro.upsert({
-      where: { userId_ano_mes: { userId: String(userId), ano: competence.ano, mes: competence.mes } },
+      where: { ano_mes: { ano: competence.ano, mes: competence.mes } },
       update: {
         totalEntradas: row.totalEntradas,
         totalSaidas: row.totalSaidas,
@@ -93,7 +91,6 @@ export async function getSaldoFinanceiro(
       },
       create: {
         tenantId,
-        userId: String(userId),
         ano: row.ano,
         mes: row.mes,
         totalEntradas: row.totalEntradas,
@@ -119,7 +116,7 @@ export async function getSaldoFinanceiro(
   );
 }
 
-export async function refreshSaldosFinanceiros(prisma: any, userId: string, tenantId = 1): Promise<void> {
+export async function refreshSaldosFinanceiros(prisma: any, tenantId = 1): Promise<void> {
   const now = new Date();
-  await getSaldoFinanceiro(prisma, userId, now.getFullYear(), now.getMonth() + 1, tenantId);
+  await getSaldoFinanceiro(prisma, now.getFullYear(), now.getMonth() + 1, tenantId);
 }

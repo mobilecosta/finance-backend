@@ -43,7 +43,6 @@ model User {
   transactions  Transaction[]
   clients       Client[]
   appSettings   AppSetting[]
-  saldosFinanceiros SaldoFinanceiro[]
 
   @@map("users")
 }
@@ -153,8 +152,6 @@ model SaldoFinanceiro {
   id             Int      @id @default(autoincrement())
   tenantId       Int      @default(1)
   tenant         Tenant   @relation(fields: [tenantId], references: [tenantId])
-  userId         String
-  user           User     @relation(fields: [userId], references: [openId])
   ano            Int
   mes            Int
   totalEntradas  Decimal  @default(0)
@@ -164,7 +161,7 @@ model SaldoFinanceiro {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
-  @@unique([userId, ano, mes])
+  @@unique([ano, mes])
   @@map("saldosfinanceiro")
 }
 
