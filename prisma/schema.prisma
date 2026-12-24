@@ -20,6 +20,7 @@ model Tenant {
   transactions  Transaction[]
   clients       Client[]
   appSettings   AppSetting[]
+  saldosFinanceiros SaldoFinanceiro[]
 
   @@map("tenants")
 }
@@ -145,6 +146,23 @@ model Client {
   updatedAt          DateTime @updatedAt
 
   @@map("clients")
+}
+
+model SaldoFinanceiro {
+  id             Int      @id @default(autoincrement())
+  tenantId       Int      @default(1)
+  tenant         Tenant   @relation(fields: [tenantId], references: [tenantId])
+  ano            Int
+  mes            Int
+  totalEntradas  Decimal  @default(0)
+  totalSaidas    Decimal  @default(0)
+  saldoAnterior  Decimal  @default(0)
+  saldo          Decimal  @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([ano, mes])
+  @@map("saldosfinanceiro")
 }
 
 model AppSetting {

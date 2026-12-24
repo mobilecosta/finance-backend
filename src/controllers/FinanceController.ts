@@ -1,5 +1,6 @@
 import { getPrisma } from '../lib/prisma.js';
 import { parsePagination, paginatedResponse } from '../lib/pagination.js';
+import { getSaldoFinanceiro, recomposeSaldosFinanceiros, refreshSaldosFinanceiros } from '../services/saldoFinanceiro.js';
 
 type Res = {
   status(code: number): Res;
@@ -43,7 +44,6 @@ export class FinanceController {
 
     try {
       const prisma = await getPrisma();
-      const accounts = await prisma.account.findMany({ where: { userId: String(userId) } });
       const rawTransactions = await prisma.transaction.findMany({
         where: { userId: String(userId) },
         include: { category: true },
@@ -68,7 +68,25 @@ export class FinanceController {
         return dateStr.startsWith(monthPrefix);
       });
 
-      const totalBalance = accounts.reduce((acc: number, curr: any) => acc + Number(curr.balance), 0);
+      const balanceYear = Number.isFinite(yearParam) ? yearParam : new Date().getFullYear();
+      const selectedMonth = Number.isFinite(monthParam) && monthParam >= 1 && monthParam <= 12
+        ? monthParam
+        : new Date().getMonth() + 1;
+      let periodStartMonth = selectedMonth;
+      let balanceMonth = selectedMonth;
+      if (period === 'year') {
+        periodStartMonth = 1;
+        balanceMonth = 12;
+      }
+      if (period === 'quarter') {
+        periodStartMonth = Math.floor((selectedMonth - 1) / 3) * 3 + 1;
+        balanceMonth = periodStartMonth + 2;
+      }
+      const previousYear = periodStartMonth === 1 ? balanceYear - 1 : balanceYear;
+      const previousMonth = periodStartMonth === 1 ? 12 : periodStartMonth - 1;
+      const saldoAnteriorPeriodo = await getSaldoFinanceiro(prisma, previousYear, previousMonth);
+      const saldoFinanceiro = await getSaldoFinanceiro(prisma, balanceYear, balanceMonth);
+      const totalBalance = saldoFinanceiro.saldo;
       const totalIncome = allTransactions.filter((t: any) => t.type === 'income').reduce((acc: number, t: any) => acc + Number(t.amount), 0);
       const totalExpense = allTransactions.filter((t: any) => t.type === 'expense').reduce((acc: number, t: any) => acc + Number(t.amount), 0);
       const transactionCount = allTransactions.length;
@@ -101,12 +119,14 @@ export class FinanceController {
 
       res.json({
         totalBalance,
+        saldoAnterior: saldoAnteriorPeriodo.saldo,
         totalIncome,
         totalExpense,
         transactionCount,
         monthlyData,
         categoryDistribution,
         recentTransactions,
+        saldoFinanceiro,
       });
     } catch (error) {
       console.error('Dashboard error:', error);
@@ -281,6 +301,38 @@ export class FinanceController {
 
   // ============ TRANSACTIONS ============
 
+  async recomposeSaldosFinanceiros(req: Req, res: Res) {
+    try {
+      const prisma = await getPrisma();
+      const result = await recomposeSaldosFinanceiros(prisma);
+      res.json({
+        message: 'Saldos recompostos a partir das transações.',
+        competencias: result.competencias,
+        saldos: result.saldos,
+      });
+    } catch (error) {
+      handleFinanceError(error, res);
+    }
+  }
+
+  async getSaldoFinanceiro(req: Req, res: Res) {
+    const now = new Date();
+    const ano = parseInt(String(req.query.year || now.getFullYear()), 10);
+    const mes = parseInt(String(req.query.month || now.getMonth() + 1), 10);
+
+    if (!Number.isFinite(ano) || !Number.isFinite(mes) || mes < 1 || mes > 12) {
+      return res.status(400).json({ message: 'Informe ano e mês válidos.' });
+    }
+
+    try {
+      const prisma = await getPrisma();
+      const saldoFinanceiro = await getSaldoFinanceiro(prisma, ano, mes);
+      res.json(saldoFinanceiro);
+    } catch (error) {
+      handleFinanceError(error, res);
+    }
+  }
+
   async getTransactions(req: Req, res: Res) {
     const user = req.user;
     const userId = user.id;
@@ -309,7 +361,14 @@ export class FinanceController {
         }),
         prisma.transaction.count({ where }),
       ]);
-      res.json(paginatedResponse(transactions, total, pageSize, skip));
+      const saldoFinanceiro =
+        Number.isFinite(yearParam) && Number.isFinite(monthParam) && monthParam >= 1 && monthParam <= 12
+          ? await getSaldoFinanceiro(prisma, yearParam, monthParam)
+          : null;
+      res.json({
+        ...paginatedResponse(transactions, total, pageSize, skip),
+        saldoFinanceiro,
+      });
     } catch (error) {
       handleFinanceError(error, res);
     }
@@ -345,6 +404,7 @@ export class FinanceController {
           }
         }
       });
+      await refreshSaldosFinanceiros(prisma);
 
       res.status(201).json(transaction);
     } catch (error) {
@@ -390,6 +450,7 @@ export class FinanceController {
           data: { balance: { increment: diff } }
         });
       }
+      await refreshSaldosFinanceiros(prisma);
 
       res.json(transaction);
     } catch (error) {
@@ -423,6 +484,7 @@ export class FinanceController {
           }
         }
       });
+      await refreshSaldosFinanceiros(prisma);
 
       res.json({ message: 'Transaction deleted' });
     } catch (error) {
