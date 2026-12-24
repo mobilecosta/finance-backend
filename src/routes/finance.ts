@@ -27,6 +27,7 @@ router.put('/categories/:id', financeController.updateCategory);
 router.delete('/categories/:id', financeController.deleteCategory);
 
 router.get('/saldos-financeiros', financeController.getSaldoFinanceiro);
+router.post('/saldos-financeiros/recompose', financeController.recomposeSaldosFinanceiros);
 router.get('/transactions', financeController.getTransactions);
 router.post('/transactions', financeController.createTransaction);
 router.put('/transactions/:id', financeController.updateTransaction);

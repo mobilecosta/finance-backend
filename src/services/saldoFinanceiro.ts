@@ -32,12 +32,16 @@ function toNumber(value: unknown): number {
   return Number.isFinite(amount) ? amount : 0;
 }
 
-export async function getSaldoFinanceiro(
-  prisma: any,
-  ano: number,
-  mes: number,
-  tenantId = 1
-): Promise<SaldoFinanceiroView> {
+export type RecomposicaoSaldos = {
+  competencias: number;
+  saldos: SaldoFinanceiroView[];
+};
+
+async function summarizeTransactions(prisma: any): Promise<{
+  totals: Map<number, { entradas: number; saidas: number }>;
+  firstIndex: number | null;
+  lastIndex: number | null;
+}> {
   const transactions = await prisma.transaction.findMany({
     select: { date: true, type: true, amount: true },
   });
@@ -59,14 +63,21 @@ export async function getSaldoFinanceiro(
     lastIndex = lastIndex === null ? index : Math.max(lastIndex, index);
   }
 
-  const requestedIndex = monthIndex(ano, mes);
+  return { totals, firstIndex, lastIndex };
+}
+
+export async function recomposeSaldosFinanceiros(
+  prisma: any,
+  tenantId = 1
+): Promise<RecomposicaoSaldos> {
+  const { totals, firstIndex, lastIndex } = await summarizeTransactions(prisma);
   const now = new Date();
   const currentIndex = monthIndex(now.getFullYear(), now.getMonth() + 1);
-  const startIndex = firstIndex === null ? requestedIndex : Math.min(firstIndex, requestedIndex);
-  const endIndex = Math.max(lastIndex ?? requestedIndex, requestedIndex, currentIndex);
+  const startIndex = firstIndex === null ? currentIndex : firstIndex;
+  const endIndex = Math.max(lastIndex ?? currentIndex, currentIndex);
 
+  const saldos: SaldoFinanceiroView[] = [];
   let saldoAnterior = 0;
-  let requested: SaldoFinanceiroView | null = null;
 
   for (let index = startIndex; index <= endIndex; index++) {
     const competence = fromMonthIndex(index);
@@ -100,23 +111,48 @@ export async function getSaldoFinanceiro(
       },
     });
 
-    if (index === requestedIndex) requested = row;
+    saldos.push(row);
     saldoAnterior = saldo;
   }
 
-  return (
-    requested || {
-      ano,
-      mes,
-      totalEntradas: 0,
-      totalSaidas: 0,
-      saldoAnterior: 0,
-      saldo: 0,
-    }
-  );
+  const kept = new Set(saldos.map((row) => `${row.ano}-${row.mes}`));
+  const existing = await prisma.saldoFinanceiro.findMany({
+    select: { id: true, ano: true, mes: true },
+  });
+  const staleIds = existing
+    .filter((row: { id: number; ano: number; mes: number }) => !kept.has(`${row.ano}-${row.mes}`))
+    .map((row: { id: number }) => row.id);
+  if (staleIds.length > 0) {
+    await prisma.saldoFinanceiro.deleteMany({ where: { id: { in: staleIds } } });
+  }
+
+  return { competencias: saldos.length, saldos };
+}
+
+export async function getSaldoFinanceiro(
+  prisma: any,
+  ano: number,
+  mes: number,
+  tenantId = 1
+): Promise<SaldoFinanceiroView> {
+  const { saldos } = await recomposeSaldosFinanceiros(prisma, tenantId);
+  const requested = saldos.find((row) => row.ano === ano && row.mes === mes);
+  if (requested) return requested;
+
+  const previous = [...saldos]
+    .reverse()
+    .find((row) => monthIndex(row.ano, row.mes) < monthIndex(ano, mes));
+  const saldoAnterior = previous?.saldo ?? 0;
+  return {
+    ano,
+    mes,
+    totalEntradas: 0,
+    totalSaidas: 0,
+    saldoAnterior,
+    saldo: saldoAnterior,
+  };
 }
 
 export async function refreshSaldosFinanceiros(prisma: any, tenantId = 1): Promise<void> {
-  const now = new Date();
-  await getSaldoFinanceiro(prisma, now.getFullYear(), now.getMonth() + 1, tenantId);
+  await recomposeSaldosFinanceiros(prisma, tenantId);
 }

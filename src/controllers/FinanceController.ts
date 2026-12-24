@@ -1,6 +1,6 @@
 import { getPrisma } from '../lib/prisma.js';
 import { parsePagination, paginatedResponse } from '../lib/pagination.js';
-import { getSaldoFinanceiro, refreshSaldosFinanceiros } from '../services/saldoFinanceiro.js';
+import { getSaldoFinanceiro, recomposeSaldosFinanceiros, refreshSaldosFinanceiros } from '../services/saldoFinanceiro.js';
 
 type Res = {
   status(code: number): Res;
@@ -300,6 +300,20 @@ export class FinanceController {
   }
 
   // ============ TRANSACTIONS ============
+
+  async recomposeSaldosFinanceiros(req: Req, res: Res) {
+    try {
+      const prisma = await getPrisma();
+      const result = await recomposeSaldosFinanceiros(prisma);
+      res.json({
+        message: 'Saldos recompostos a partir das transações.',
+        competencias: result.competencias,
+        saldos: result.saldos,
+      });
+    } catch (error) {
+      handleFinanceError(error, res);
+    }
+  }
 
   async getSaldoFinanceiro(req: Req, res: Res) {
     const now = new Date();
