@@ -69,13 +69,22 @@ export class FinanceController {
       });
 
       const balanceYear = Number.isFinite(yearParam) ? yearParam : new Date().getFullYear();
-      let balanceMonth = Number.isFinite(monthParam) && monthParam >= 1 && monthParam <= 12
+      const selectedMonth = Number.isFinite(monthParam) && monthParam >= 1 && monthParam <= 12
         ? monthParam
         : new Date().getMonth() + 1;
-      if (period === 'year') balanceMonth = 12;
-      if (period === 'quarter' && Number.isFinite(monthParam) && monthParam >= 1 && monthParam <= 12) {
-        balanceMonth = Math.floor((monthParam - 1) / 3) * 3 + 3;
+      let periodStartMonth = selectedMonth;
+      let balanceMonth = selectedMonth;
+      if (period === 'year') {
+        periodStartMonth = 1;
+        balanceMonth = 12;
       }
+      if (period === 'quarter') {
+        periodStartMonth = Math.floor((selectedMonth - 1) / 3) * 3 + 1;
+        balanceMonth = periodStartMonth + 2;
+      }
+      const previousYear = periodStartMonth === 1 ? balanceYear - 1 : balanceYear;
+      const previousMonth = periodStartMonth === 1 ? 12 : periodStartMonth - 1;
+      const saldoAnteriorPeriodo = await getSaldoFinanceiro(prisma, previousYear, previousMonth);
       const saldoFinanceiro = await getSaldoFinanceiro(prisma, balanceYear, balanceMonth);
       const totalBalance = saldoFinanceiro.saldo;
       const totalIncome = allTransactions.filter((t: any) => t.type === 'income').reduce((acc: number, t: any) => acc + Number(t.amount), 0);
@@ -110,7 +119,7 @@ export class FinanceController {
 
       res.json({
         totalBalance,
-        saldoAnterior: saldoFinanceiro.saldoAnterior,
+        saldoAnterior: saldoAnteriorPeriodo.saldo,
         totalIncome,
         totalExpense,
         transactionCount,
