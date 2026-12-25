@@ -3,6 +3,7 @@ import { FinanceController } from '../controllers/FinanceController.js';
 import { ClientController } from '../controllers/ClientController.js';
 import { SettingsController } from '../controllers/SettingsController.js';
 import { authMiddleware } from '../middlewares/auth.js';
+import { initializeDemoEnvironment } from '../services/demoEnvironment.js';
 
 const router = Router();
 const financeController = new FinanceController();
@@ -13,6 +14,19 @@ const settingsController = new SettingsController();
 router.use(authMiddleware);
 
 router.get('/dashboard/metrics', financeController.getDashboard);
+
+router.post('/demo-environment', async (_req, res) => {
+  try {
+    const result = await initializeDemoEnvironment();
+    res.json({
+      message: 'Ambiente de testes inicializado.',
+      ...result,
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Não foi possível inicializar o ambiente de testes.';
+    res.status(500).json({ message });
+  }
+});
 
 router.get('/accounts', financeController.getAccounts);
 router.get('/accounts/:id', financeController.getAccount);
