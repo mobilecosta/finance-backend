@@ -1,4 +1,3 @@
-import { createClient } from '@supabase/supabase-js';
 import { getPrisma } from '../lib/prisma.js';
 
 const DEMO_LOGIN = 'demo';
@@ -33,13 +32,77 @@ function readEnv(name: string): string {
   return (process.env[name] || '').trim().replace(/^["']|["']$/g, '');
 }
 
-function readServiceRole(): string {
-  return (
-    readEnv('SUPABASE_SERVICE_ROLE') ||
-    readEnv('SUPABASE_SERVICE_ROLE_KEY') ||
-    readEnv('SUPABASE_SECRET_KEY') ||
-    readEnv('SUPABASE_SERVICE_KEY')
-  );
+function normalizeServiceKey(value: string): string {
+  const trimmed = value.trim().replace(/^["']|["']$/g, '');
+  return trimmed.toLowerCase().startsWith('bearer ') ? trimmed.slice(7).trim() : trimmed;
+}
+
+function readDefaultSecretKey(): string {
+  const raw = readEnv('SUPABASE_SECRET_KEYS');
+  if (!raw) return '';
+  try {
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    const preferred = parsed.default;
+    if (typeof preferred === 'string') return normalizeServiceKey(preferred);
+    const first = Object.values(parsed).find((value) => typeof value === 'string');
+    return typeof first === 'string' ? normalizeServiceKey(first) : '';
+  } catch {
+    return '';
+  }
+}
+
+function configuredServiceKeys(): string[] {
+  const keys = [
+    readEnv('SUPABASE_SERVICE_ROLE'),
+    readEnv('SUPABASE_SERVICE_ROLE_KEY'),
+    readEnv('SUPABASE_SECRET_KEY'),
+    readEnv('SUPABASE_SERVICE_KEY'),
+    readDefaultSecretKey(),
+  ]
+    .map(normalizeServiceKey)
+    .filter(Boolean);
+  return [...new Set(keys)];
+}
+
+export function isJwtServiceKey(key: string): boolean {
+  return /^eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(key);
+}
+
+export function readServiceRole(): string {
+  const keys = configuredServiceKeys();
+  return keys.find(isJwtServiceKey) || keys.find((key) => key.startsWith('sb_secret_')) || keys[0] || '';
+}
+
+export function adminRequestHeaders(serviceRole: string): Record<string, string> {
+  const headers: Record<string, string> = {
+    apikey: serviceRole,
+    'Content-Type': 'application/json',
+  };
+  // Auth admin only accepts a Bearer JWT. Opaque sb_secret keys belong in apikey;
+  // the gateway turns that key into the service-role JWT when Authorization is omitted.
+  if (isJwtServiceKey(serviceRole)) {
+    headers.Authorization = `Bearer ${serviceRole}`;
+  }
+  return headers;
+}
+
+function jwtRole(key: string): string | null {
+  if (!isJwtServiceKey(key)) return null;
+  try {
+    const payload = JSON.parse(Buffer.from(key.split('.')[1], 'base64url').toString('utf8')) as { role?: unknown };
+    return typeof payload.role === 'string' ? payload.role : null;
+  } catch {
+    return null;
+  }
+}
+
+function assertUsableServiceRole(serviceRole: string): void {
+  if (/\s/.test(serviceRole)) {
+    throw new Error('A chave de serviço do Supabase está inválida.');
+  }
+  if (serviceRole.startsWith('sb_publishable_') || jwtRole(serviceRole) === 'anon') {
+    throw new Error('A inicialização precisa da chave secreta do Supabase, não da chave pública.');
+  }
 }
 
 function missingConfiguration(): string[] {
@@ -55,70 +118,72 @@ type AuthUserRecord = {
   email?: string | null;
 };
 
-type AuthAdminError = { message: string } | null;
+function authErrorMessage(body: unknown, status: number): string {
+  if (body && typeof body === 'object') {
+    const record = body as { msg?: unknown; message?: unknown; error_description?: unknown; error?: unknown };
+    for (const value of [record.msg, record.message, record.error_description, record.error]) {
+      if (typeof value === 'string' && value.trim()) return value;
+    }
+  }
+  return `Falha na API de autenticação (${status}).`;
+}
 
-type AuthAdminApi = {
-  listUsers(params?: { page?: number; perPage?: number }): Promise<{
-    data: { users: AuthUserRecord[] };
-    error: AuthAdminError;
-  }>;
-  updateUserById(
-    id: string,
-    attributes: { password?: string; email_confirm?: boolean },
-  ): Promise<{ data: { user: AuthUserRecord | null }; error: AuthAdminError }>;
-  createUser(attributes: {
-    email: string;
-    password: string;
-    email_confirm?: boolean;
-    user_metadata?: { full_name?: string };
-  }): Promise<{ data: { user: AuthUserRecord | null }; error: AuthAdminError }>;
-};
-
-function createAdminClient() {
-  const url = readEnv('SUPABASE_URL');
+async function adminRequest(path: string, init?: { method?: string; body?: unknown }): Promise<unknown> {
+  const baseUrl = readEnv('SUPABASE_URL').replace(/\/$/, '');
   const serviceRole = readServiceRole();
-  return createClient(url, serviceRole, {
-    auth: { autoRefreshToken: false, persistSession: false },
+  assertUsableServiceRole(serviceRole);
+
+  const response = await fetch(`${baseUrl}/auth/v1${path}`, {
+    method: init?.method || 'GET',
+    headers: adminRequestHeaders(serviceRole),
+    body: init?.body === undefined ? undefined : JSON.stringify(init.body),
   });
+
+  const body = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new Error(authErrorMessage(body, response.status));
+  }
+  return body;
 }
 
-function authAdmin(client: ReturnType<typeof createAdminClient>): AuthAdminApi {
-  return (client.auth as unknown as { admin: AuthAdminApi }).admin;
-}
-
-async function findAuthUserId(admin: AuthAdminApi, email: string): Promise<string | null> {
+async function findAuthUserId(email: string): Promise<string | null> {
   for (let page = 1; page <= 20; page++) {
-    const { data, error } = await admin.listUsers({ page, perPage: 200 });
-    if (error) throw new Error(error.message);
-    const found = data.users.find((user: AuthUserRecord) => (user.email || '').toLowerCase() === email.toLowerCase());
+    const body = await adminRequest(`/admin/users?page=${page}&per_page=200`);
+    const users = body && typeof body === 'object' && Array.isArray((body as { users?: unknown }).users)
+      ? ((body as { users: AuthUserRecord[] }).users)
+      : [];
+    const found = users.find((user) => (user.email || '').toLowerCase() === email.toLowerCase());
     if (found) return found.id;
-    if (data.users.length < 200) return null;
+    if (users.length < 200) return null;
   }
   return null;
 }
 
-async function ensureDemoAuthUser(): Promise<{ userId: string; created: boolean }> {
-  const admin = authAdmin(createAdminClient());
-  const existingId = await findAuthUserId(admin, DEMO_LOGIN);
+export async function ensureDemoAuthUser(): Promise<{ userId: string; created: boolean }> {
+  const existingId = await findAuthUserId(DEMO_LOGIN);
   if (existingId) {
-    const { error } = await admin.updateUserById(existingId, {
-      password: DEMO_PASSWORD,
-      email_confirm: true,
+    await adminRequest(`/admin/users/${existingId}`, {
+      method: 'PUT',
+      body: { password: DEMO_PASSWORD, email_confirm: true },
     });
-    if (error) throw new Error(error.message);
     return { userId: existingId, created: false };
   }
 
-  const { data, error } = await admin.createUser({
-    email: DEMO_LOGIN,
-    password: DEMO_PASSWORD,
-    email_confirm: true,
-    user_metadata: { full_name: 'Demo' },
+  const created = await adminRequest('/admin/users', {
+    method: 'POST',
+    body: {
+      email: DEMO_LOGIN,
+      password: DEMO_PASSWORD,
+      email_confirm: true,
+      user_metadata: { full_name: 'Demo' },
+    },
   });
-  if (error || !data.user) {
-    throw new Error(error?.message || 'Não foi possível criar o usuário demo.');
+  const user = created && typeof created === 'object' ? (created as { id?: unknown; user?: { id?: unknown } }) : null;
+  const userId = typeof user?.id === 'string' ? user.id : typeof user?.user?.id === 'string' ? user.user.id : '';
+  if (!userId) {
+    throw new Error('Não foi possível criar o usuário demo.');
   }
-  return { userId: data.user.id, created: true };
+  return { userId, created: true };
 }
 
 function monthTransactions(month: number) {
