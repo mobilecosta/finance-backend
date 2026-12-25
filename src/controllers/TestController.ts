@@ -70,9 +70,9 @@ export class TestController {
         return res.status(500).json({ success: false, error: 'Relatório HTML não foi gerado' });
       }
 
-      // Upload to Supabase Storage bucket "documentos"
-      const supabaseUrl = process.env.SUPABASE_URL || '';
-      const supabaseKey = process.env.SUPABASE_SERVICE_ROLE || process.env.SUPABASE_ANON_KEY || '';
+      // Upload to PostgREST Storage bucket "documentos"
+      const supabaseUrl = process.env.POSTGREST_URL || process.env.SUPABASE_URL || '';
+      const supabaseKey = process.env.POSTGREST_SERVICE_ROLE || process.env.POSTGREST_ANON_KEY || process.env.SUPABASE_SERVICE_ROLE || process.env.SUPABASE_ANON_KEY || '';
       let storageUrl = '';
       if (supabaseUrl && supabaseKey) {
         const supabase = createClient(supabaseUrl, supabaseKey);

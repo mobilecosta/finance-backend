@@ -1,6 +1,6 @@
-import { supabase } from '../lib/supabase.js';
+import { postgrest } from '../lib/postgrest.js';
 
-const auth = supabase.auth as any;
+const auth = postgrest.auth as any;
 
 type Req = {
   headers: { authorization?: string };

@@ -1,4 +1,4 @@
-import { supabase } from '../lib/supabase.js';
+import { postgrest } from '../lib/postgrest.js';
 import { getPrisma } from '../lib/prisma.js';
 import { resolveDemoLoginEmail } from '../services/demoEnvironment.js';
 
@@ -16,7 +16,7 @@ type Req = {
   user?: any;
 };
 
-const auth = supabase.auth as any;
+const auth = postgrest.auth as any;
 
 function isUpstreamConnectionError(error: any): boolean {
   const msg = String(error?.message || '').toLowerCase();
