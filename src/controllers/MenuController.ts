@@ -5,11 +5,11 @@ type Res = { status(code: number): Res; json(body: any): void; };
 
 export class MenuController {
   async listBySystem(req: Req, res: Res) {
+    const codsis = Number(req.params.codsis ?? req.query.codsis);
+    if (!Number.isFinite(codsis)) {
+      return res.status(400).json({ message: 'codsis inválido' });
+    }
     try {
-      const codsis = Number(req.params.codsis ?? req.query.codsis);
-      if (!Number.isFinite(codsis)) {
-        return res.status(400).json({ message: 'codsis inválido' });
-      }
       const prisma = await getPrisma();
       const rows = await prisma.$queryRawUnsafe(
         `SELECT
@@ -49,8 +49,10 @@ export class MenuController {
       );
       res.json({ codsis, items: rows });
     } catch (error) {
-      console.error('Menu listBySystem error:', error);
-      res.status(500).json({ message: 'Internal server error' });
+      // Se a tabela ss001 (ou demais tabelas de menu) nao existir no banco,
+      // retorna lista vazia sem apresentar erro.
+      console.warn("Menu listBySystem: tabela ausente ou erro de consulta, retornando lista vazia.", (error as any)?.message || error);
+      return res.json({ codsis, items: [] });
     }
   }
 }
