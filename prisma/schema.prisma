@@ -161,7 +161,7 @@ model SaldoFinanceiro {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
-  @@unique([ano, mes])
+  @@unique([tenantId, ano, mes])
   @@map("saldosfinanceiro")
 }
 
