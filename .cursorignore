@@ -1,0 +1,16 @@
+# Dependências e caches
+node_modules/
+coverage/
+.cache/
+
+# Build e cliente gerado
+dist/
+generated/
+prisma/generated/
+
+# Segredos
+.env
+.env.*
+*.pem
+*.key
+credentials.json

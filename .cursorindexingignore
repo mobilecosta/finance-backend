@@ -1,0 +1,3 @@
+# Lockfile fora da busca semântica; o agente ainda pode ler se precisar
+package-lock.json
+prisma/migrations/
