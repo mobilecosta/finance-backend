@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { FinanceController } from '../controllers/FinanceController.js';
 import { ClientController } from '../controllers/ClientController.js';
 import { SettingsController } from '../controllers/SettingsController.js';
+import { ReportController } from '../controllers/ReportController.js';
 import { authMiddleware } from '../middlewares/auth.js';
 import { initializeDemoEnvironment } from '../services/demoEnvironment.js';
 
@@ -9,6 +10,7 @@ const router = Router();
 const financeController = new FinanceController();
 const clientController = new ClientController();
 const settingsController = new SettingsController();
+const reportController = new ReportController();
 
 // Todas as rotas de finanças requerem autenticação
 router.use(authMiddleware);
@@ -49,6 +51,7 @@ router.get('/saldos-financeiros/lista', financeController.listSaldosFinanceiros)
 router.get('/saldos-financeiros', financeController.getSaldoFinanceiro);
 router.post('/saldos-financeiros/recompose', financeController.recomposeSaldosFinanceiros);
 router.get('/transactions', financeController.getTransactions);
+router.get('/reports/extrato', reportController.generateExtrato);
 router.post('/transactions', financeController.createTransaction);
 router.put('/transactions/:id', financeController.updateTransaction);
 router.delete('/transactions/:id', financeController.deleteTransaction);
