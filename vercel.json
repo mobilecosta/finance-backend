@@ -2,6 +2,11 @@
   "version": 2,
   "buildCommand": "pnpm run vercel-build",
   "installCommand": "pnpm install --no-frozen-lockfile --force",
+  "functions": {
+    "api/index.ts": {
+      "includeFiles": "fonts/**"
+    }
+  },
   "rewrites": [
     {
       "source": "/(.*)",
