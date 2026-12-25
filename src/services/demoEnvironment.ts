@@ -37,6 +37,30 @@ function missingConfiguration(): string[] {
   return ['DATABASE_URL', 'SUPABASE_URL', 'SUPABASE_SERVICE_ROLE'].filter((name) => !readEnv(name));
 }
 
+type AuthUserRecord = {
+  id: string;
+  email?: string | null;
+};
+
+type AuthAdminError = { message: string } | null;
+
+type AuthAdminApi = {
+  listUsers(params?: { page?: number; perPage?: number }): Promise<{
+    data: { users: AuthUserRecord[] };
+    error: AuthAdminError;
+  }>;
+  updateUserById(
+    id: string,
+    attributes: { password?: string; email_confirm?: boolean },
+  ): Promise<{ data: { user: AuthUserRecord | null }; error: AuthAdminError }>;
+  createUser(attributes: {
+    email: string;
+    password: string;
+    email_confirm?: boolean;
+    user_metadata?: { full_name?: string };
+  }): Promise<{ data: { user: AuthUserRecord | null }; error: AuthAdminError }>;
+};
+
 function createAdminClient() {
   const url = readEnv('SUPABASE_URL');
   const serviceRole = readEnv('SUPABASE_SERVICE_ROLE');
@@ -45,11 +69,15 @@ function createAdminClient() {
   });
 }
 
-async function findAuthUserId(admin: ReturnType<typeof createAdminClient>, email: string): Promise<string | null> {
+function authAdmin(client: ReturnType<typeof createAdminClient>): AuthAdminApi {
+  return (client.auth as unknown as { admin: AuthAdminApi }).admin;
+}
+
+async function findAuthUserId(admin: AuthAdminApi, email: string): Promise<string | null> {
   for (let page = 1; page <= 20; page++) {
-    const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 200 });
+    const { data, error } = await admin.listUsers({ page, perPage: 200 });
     if (error) throw new Error(error.message);
-    const found = data.users.find((user) => (user.email || '').toLowerCase() === email.toLowerCase());
+    const found = data.users.find((user: AuthUserRecord) => (user.email || '').toLowerCase() === email.toLowerCase());
     if (found) return found.id;
     if (data.users.length < 200) return null;
   }
@@ -57,10 +85,10 @@ async function findAuthUserId(admin: ReturnType<typeof createAdminClient>, email
 }
 
 async function ensureDemoAuthUser(): Promise<{ userId: string; created: boolean }> {
-  const admin = createAdminClient();
+  const admin = authAdmin(createAdminClient());
   const existingId = await findAuthUserId(admin, DEMO_LOGIN);
   if (existingId) {
-    const { error } = await admin.auth.admin.updateUserById(existingId, {
+    const { error } = await admin.updateUserById(existingId, {
       password: DEMO_PASSWORD,
       email_confirm: true,
     });
@@ -68,7 +96,7 @@ async function ensureDemoAuthUser(): Promise<{ userId: string; created: boolean 
     return { userId: existingId, created: false };
   }
 
-  const { data, error } = await admin.auth.admin.createUser({
+  const { data, error } = await admin.createUser({
     email: DEMO_LOGIN,
     password: DEMO_PASSWORD,
     email_confirm: true,
