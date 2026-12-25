@@ -1,6 +1,4 @@
-import { postgrest } from '../lib/postgrest.js';
-
-const auth = postgrest.auth as any;
+import { verifyToken } from '../lib/auth.js';
 
 type Req = {
   headers: { authorization?: string };
@@ -29,16 +27,11 @@ export const authMiddleware = async (req: Req, res: Res, next: Next) => {
     return res.status(401).json({ message: 'Token não fornecido' });
   }
 
-  try {
-    const { data: { user }, error } = await auth.getUser(token);
-
-    if (error || !user) {
-      return res.status(401).json({ message: 'Token inválido ou expirado' });
-    }
-
-    req.user = user;
-    next();
-  } catch (error) {
-    return res.status(401).json({ message: 'Erro na autenticação' });
+  const payload = verifyToken(token);
+  if (!payload) {
+    return res.status(401).json({ message: 'Token inválido ou expirado' });
   }
+
+  req.user = { id: payload.id, email: payload.email, role: payload.role, tenantId: payload.tenantId };
+  next();
 };

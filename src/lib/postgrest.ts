@@ -6,8 +6,8 @@ const postgrestUrl = (process.env.POSTGREST_URL || process.env.SUPABASE_URL || '
 const postgrestKey = (process.env.POSTGREST_ANON_KEY || process.env.SUPABASE_ANON_KEY || '').trim().replace(/^["']|["']$/g, '');
 const postgrestServiceRole = (process.env.POSTGREST_SERVICE_ROLE || process.env.SUPABASE_SERVICE_ROLE || '').trim().replace(/^["']|["']$/g, '');
 
-if (!postgrestUrl || !postgrestKey) {
-  console.warn('POSTGREST_URL or POSTGREST_ANON_KEY not configured. Auth will fail.');
+if (postgrestUrl && !postgrestKey) {
+  console.warn('POSTGREST_URL configured but POSTGREST_ANON_KEY is missing. Auth will fail.');
 }
 
 export const postgrest = postgrestUrl && postgrestKey

@@ -1,4 +1,6 @@
-import { getPrisma } from '../lib/prisma.js';
+import crypto from "node:crypto";
+import { getPrisma } from "../lib/prisma.js";
+import { hashPassword } from "../lib/auth.js";
 
 const DEMO_LOGIN = 'demo';
 const DEMO_AUTH_EMAIL = 'demo@financepro.app';
@@ -165,30 +167,27 @@ async function findAuthUserId(email: string): Promise<string | null> {
 }
 
 export async function ensureDemoAuthUser(): Promise<{ userId: string; created: boolean }> {
-  const existingId = await findAuthUserId(DEMO_AUTH_EMAIL);
-  if (existingId) {
-    await adminRequest(`/admin/users/${existingId}`, {
-      method: 'PUT',
-      body: { password: DEMO_PASSWORD, email_confirm: true },
+  const prisma = await getPrisma();
+  const existing = await prisma.user.findFirst({ where: { email: DEMO_AUTH_EMAIL } });
+  if (existing) {
+    await prisma.user.update({
+      where: { openId: existing.openId },
+      data: { passwordHash: hashPassword(DEMO_PASSWORD), name: "Demo", loginMethod: "email" },
     });
-    return { userId: existingId, created: false };
+    return { userId: existing.openId, created: false };
   }
-
-  const created = await adminRequest('/admin/users', {
-    method: 'POST',
-    body: {
+  const created = await prisma.user.create({
+    data: {
+      openId: crypto.randomUUID(),
+      tenantId: 1,
+      name: "Demo",
       email: DEMO_AUTH_EMAIL,
-      password: DEMO_PASSWORD,
-      email_confirm: true,
-      user_metadata: { full_name: 'Demo' },
+      loginMethod: "email",
+      passwordHash: hashPassword(DEMO_PASSWORD),
+      role: "user",
     },
   });
-  const user = created && typeof created === 'object' ? (created as { id?: unknown; user?: { id?: unknown } }) : null;
-  const userId = typeof user?.id === 'string' ? user.id : typeof user?.user?.id === 'string' ? user.user.id : '';
-  if (!userId) {
-    throw new Error('Não foi possível criar o usuário demo.');
-  }
-  return { userId, created: true };
+  return { userId: created.openId, created: true };
 }
 
 function monthTransactions(month: number) {

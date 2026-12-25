@@ -12,6 +12,8 @@ import acbrRoutes from './routes/acbr.js';
 import acbrTestRoutes from './routes/acbr-tests.js';
 import testRoutes from './routes/tests.js';
 import migrationRoutes from './routes/migration.js';
+import dynamicFormRoutes from './routes/dynamic-forms.js';
+import menuRoutes from './routes/menus.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -20,7 +22,7 @@ const app = express();
 const { PrismaClient } = await import('@prisma/client') as any;
 const prisma = new PrismaClient();
 
-// Função para executar migrações do Prisma
+// Função para executar migrações do Prisma (Vercel)
 async function runPrismaMigrations() {
   console.log('Executando migrações do Prisma...');
   try {
@@ -31,9 +33,27 @@ async function runPrismaMigrations() {
   }
 }
 
-// Executar migrações antes de iniciar o servidor (pular em modo de teste)
+// Função para executar migrações via PostgREST
+async function runPostgrestMigrations() {
+  console.log('Executando migrações via PostgREST...');
+  try {
+    execSync('node scripts/postgrest-migrate.cjs', { stdio: 'inherit' });
+    console.log('Migrações via PostgREST executadas com sucesso.');
+  } catch (error) {
+    console.error('Erro ao executar migrações via PostgREST:', error);
+  }
+}
+
+const postgrestEnabled =
+  process.env.POSTGREST_ENABLED === 'true' ||
+  (!!process.env.POSTGREST_URL && !!process.env.POSTGREST_ANON_KEY);
+
 if (process.env.NODE_ENV !== 'test') {
-  runPrismaMigrations();
+  if (postgrestEnabled) {
+    runPostgrestMigrations();
+  } else {
+    runPrismaMigrations();
+  }
 }
 const port = process.env.PORT || 3000;
 
@@ -101,6 +121,8 @@ app.use('/api/acbr', acbrRoutes);
 app.use('/api/acbr-tests', acbrTestRoutes);
 app.use('/api/tests', testRoutes);
 app.use('/api/migration', migrationRoutes);
+app.use('/api/dynamic-forms', dynamicFormRoutes);
+app.use('/api/menus', menuRoutes);
 
 // Rotas legadas para compatibilidade
 app.get('/tests', async (req, res) => {

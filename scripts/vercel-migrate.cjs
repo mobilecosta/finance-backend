@@ -29,6 +29,7 @@ function runPrisma(args, { inherit = false } = {}) {
     env,
     encoding: 'utf8',
     stdio: inherit ? 'inherit' : 'pipe',
+    shell: true,
   });
 }
 
