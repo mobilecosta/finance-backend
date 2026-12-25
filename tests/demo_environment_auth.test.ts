@@ -1,5 +1,5 @@
 import http from 'node:http';
-import { adminRequestHeaders, ensureDemoAuthUser, isJwtServiceKey, readServiceRole } from '../src/services/demoEnvironment.js';
+import { adminRequestHeaders, ensureDemoAuthUser, isJwtServiceKey, readServiceRole, resolveDemoLoginEmail } from '../src/services/demoEnvironment.js';
 
 const JWT = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoic2VydmljZV9yb2xlIn0.signature';
 const SECRET = 'sb_secret_examplekey';
@@ -9,6 +9,12 @@ describe('demo environment Supabase admin auth', () => {
 
   afterEach(() => {
     process.env = { ...original };
+  });
+
+  it('mantém o login demo e usa um e-mail válido no Auth', () => {
+    expect(resolveDemoLoginEmail('demo')).toBe('demo@financepro.app');
+    expect(resolveDemoLoginEmail(' Demo ')).toBe('demo@financepro.app');
+    expect(resolveDemoLoginEmail('pessoa@email.com')).toBe('pessoa@email.com');
   });
 
   it('reconhece a chave legada de service role como JWT', () => {
@@ -52,25 +58,32 @@ describe('demo environment Supabase admin auth', () => {
   });
 
   it('lista e cria o usuário demo com a chave secreta só no header apikey', async () => {
-    const seen: Array<{ authorization: string | undefined; apikey: string | undefined; method: string | undefined }> = [];
+    const seen: Array<{ authorization: string | undefined; apikey: string | undefined; method: string | undefined; email?: string }> = [];
     const server = http.createServer((req, res) => {
-      seen.push({
-        authorization: req.headers.authorization,
-        apikey: typeof req.headers.apikey === 'string' ? req.headers.apikey : undefined,
-        method: req.method,
-      });
-      if (req.headers.authorization) {
-        res.writeHead(401, { 'content-type': 'application/json' });
-        res.end(JSON.stringify({ msg: 'This endpoint requires a valid Bearer token' }));
-        return;
-      }
-      if (req.method === 'GET') {
+      const chunks: Buffer[] = [];
+      req.on('data', (chunk) => chunks.push(Buffer.from(chunk)));
+      req.on('end', () => {
+        const raw = Buffer.concat(chunks).toString('utf8');
+        const body = raw ? JSON.parse(raw) as { email?: string } : {};
+        seen.push({
+          authorization: req.headers.authorization,
+          apikey: typeof req.headers.apikey === 'string' ? req.headers.apikey : undefined,
+          method: req.method,
+          ...(typeof body.email === 'string' ? { email: body.email } : {}),
+        });
+        if (req.headers.authorization) {
+          res.writeHead(401, { 'content-type': 'application/json' });
+          res.end(JSON.stringify({ msg: 'This endpoint requires a valid Bearer token' }));
+          return;
+        }
+        if (req.method === 'GET') {
+          res.writeHead(200, { 'content-type': 'application/json' });
+          res.end(JSON.stringify({ users: [] }));
+          return;
+        }
         res.writeHead(200, { 'content-type': 'application/json' });
-        res.end(JSON.stringify({ users: [] }));
-        return;
-      }
-      res.writeHead(200, { 'content-type': 'application/json' });
-      res.end(JSON.stringify({ id: 'demo-user-id' }));
+        res.end(JSON.stringify({ id: 'demo-user-id' }));
+      });
     });
 
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -88,7 +101,7 @@ describe('demo environment Supabase admin auth', () => {
       await expect(ensureDemoAuthUser()).resolves.toEqual({ userId: 'demo-user-id', created: true });
       expect(seen).toEqual([
         { authorization: undefined, apikey: SECRET, method: 'GET' },
-        { authorization: undefined, apikey: SECRET, method: 'POST' },
+        { authorization: undefined, apikey: SECRET, method: 'POST', email: 'demo@financepro.app' },
       ]);
     } finally {
       await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
