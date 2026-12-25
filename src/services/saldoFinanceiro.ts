@@ -37,12 +37,13 @@ export type RecomposicaoSaldos = {
   saldos: SaldoFinanceiroView[];
 };
 
-async function summarizeTransactions(prisma: any): Promise<{
+async function summarizeTransactions(prisma: any, tenantId: number): Promise<{
   totals: Map<number, { entradas: number; saidas: number }>;
   firstIndex: number | null;
   lastIndex: number | null;
 }> {
   const transactions = await prisma.transaction.findMany({
+    where: { tenantId },
     select: { date: true, type: true, amount: true },
   });
 
@@ -68,9 +69,9 @@ async function summarizeTransactions(prisma: any): Promise<{
 
 export async function recomposeSaldosFinanceiros(
   prisma: any,
-  tenantId = 1
+  tenantId: number
 ): Promise<RecomposicaoSaldos> {
-  const { totals, firstIndex, lastIndex } = await summarizeTransactions(prisma);
+  const { totals, firstIndex, lastIndex } = await summarizeTransactions(prisma, tenantId);
   const now = new Date();
   const currentIndex = monthIndex(now.getFullYear(), now.getMonth() + 1);
   const startIndex = firstIndex === null ? currentIndex : firstIndex;
@@ -93,7 +94,7 @@ export async function recomposeSaldosFinanceiros(
     };
 
     await prisma.saldoFinanceiro.upsert({
-      where: { ano_mes: { ano: competence.ano, mes: competence.mes } },
+      where: { tenantId_ano_mes: { tenantId, ano: competence.ano, mes: competence.mes } },
       update: {
         totalEntradas: row.totalEntradas,
         totalSaidas: row.totalSaidas,
@@ -117,6 +118,7 @@ export async function recomposeSaldosFinanceiros(
 
   const kept = new Set(saldos.map((row) => `${row.ano}-${row.mes}`));
   const existing = await prisma.saldoFinanceiro.findMany({
+    where: { tenantId },
     select: { id: true, ano: true, mes: true },
   });
   const staleIds = existing
@@ -133,7 +135,7 @@ export async function getSaldoFinanceiro(
   prisma: any,
   ano: number,
   mes: number,
-  tenantId = 1
+  tenantId: number
 ): Promise<SaldoFinanceiroView> {
   const { saldos } = await recomposeSaldosFinanceiros(prisma, tenantId);
   const requested = saldos.find((row) => row.ano === ano && row.mes === mes);
@@ -153,6 +155,14 @@ export async function getSaldoFinanceiro(
   };
 }
 
-export async function refreshSaldosFinanceiros(prisma: any, tenantId = 1): Promise<void> {
+export async function refreshSaldosFinanceiros(prisma: any, tenantId: number): Promise<void> {
   await recomposeSaldosFinanceiros(prisma, tenantId);
+}
+
+export async function tenantIdForLoggedUser(prisma: any, userId: string): Promise<number | null> {
+  const user = await prisma.user.findUnique({
+    where: { openId: String(userId) },
+    select: { tenantId: true },
+  });
+  return user?.tenantId ?? null;
 }

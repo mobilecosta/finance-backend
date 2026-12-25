@@ -1,6 +1,6 @@
 import { getPrisma } from '../lib/prisma.js';
 import { parsePagination, paginatedResponse } from '../lib/pagination.js';
-import { getSaldoFinanceiro, recomposeSaldosFinanceiros, refreshSaldosFinanceiros } from '../services/saldoFinanceiro.js';
+import { getSaldoFinanceiro, recomposeSaldosFinanceiros, refreshSaldosFinanceiros, tenantIdForLoggedUser } from '../services/saldoFinanceiro.js';
 
 type Res = {
   status(code: number): Res;
@@ -34,6 +34,15 @@ function handleFinanceError(error: any, res: Res) {
   res.status(500).json({ message, error: message, code: code || undefined });
 }
 
+async function requireLoggedTenant(req: Req, res: Res, prisma: any): Promise<number | null> {
+  const tenantId = await tenantIdForLoggedUser(prisma, String(req.user?.id || ''));
+  if (!tenantId) {
+    res.status(403).json({ message: 'Usuário sem tenant vinculado.' });
+    return null;
+  }
+  return tenantId;
+}
+
 export class FinanceController {
   async getDashboard(req: Req, res: Res) {
     const user = req.user;
@@ -44,6 +53,8 @@ export class FinanceController {
 
     try {
       const prisma = await getPrisma();
+      const tenantId = await requireLoggedTenant(req, res, prisma);
+      if (!tenantId) return;
       const rawTransactions = await prisma.transaction.findMany({
         where: { userId: String(userId) },
         include: { category: true },
@@ -84,8 +95,8 @@ export class FinanceController {
       }
       const previousYear = periodStartMonth === 1 ? balanceYear - 1 : balanceYear;
       const previousMonth = periodStartMonth === 1 ? 12 : periodStartMonth - 1;
-      const saldoAnteriorPeriodo = await getSaldoFinanceiro(prisma, previousYear, previousMonth);
-      const saldoFinanceiro = await getSaldoFinanceiro(prisma, balanceYear, balanceMonth);
+      const saldoAnteriorPeriodo = await getSaldoFinanceiro(prisma, previousYear, previousMonth, tenantId);
+      const saldoFinanceiro = await getSaldoFinanceiro(prisma, balanceYear, balanceMonth, tenantId);
       const totalBalance = saldoFinanceiro.saldo;
       const totalIncome = allTransactions.filter((t: any) => t.type === 'income').reduce((acc: number, t: any) => acc + Number(t.amount), 0);
       const totalExpense = allTransactions.filter((t: any) => t.type === 'expense').reduce((acc: number, t: any) => acc + Number(t.amount), 0);
@@ -304,7 +315,9 @@ export class FinanceController {
   async recomposeSaldosFinanceiros(req: Req, res: Res) {
     try {
       const prisma = await getPrisma();
-      const result = await recomposeSaldosFinanceiros(prisma);
+      const tenantId = await requireLoggedTenant(req, res, prisma);
+      if (!tenantId) return;
+      const result = await recomposeSaldosFinanceiros(prisma, tenantId);
       res.json({
         message: 'Saldos recompostos a partir das transações.',
         competencias: result.competencias,
@@ -319,13 +332,18 @@ export class FinanceController {
     const { page, pageSize, skip } = parsePagination(req.query);
     try {
       const prisma = await getPrisma();
+      const tenantId = await requireLoggedTenant(req, res, prisma);
+      if (!tenantId) return;
+      await recomposeSaldosFinanceiros(prisma, tenantId);
+      const where = { tenantId };
       const [rows, total] = await Promise.all([
         prisma.saldoFinanceiro.findMany({
+          where,
           orderBy: [{ ano: 'desc' }, { mes: 'desc' }],
           skip,
           take: pageSize,
         }),
-        prisma.saldoFinanceiro.count(),
+        prisma.saldoFinanceiro.count({ where }),
       ]);
       const items = rows.map((row: any) => ({
         id: row.id,
@@ -353,7 +371,9 @@ export class FinanceController {
 
     try {
       const prisma = await getPrisma();
-      const saldoFinanceiro = await getSaldoFinanceiro(prisma, ano, mes);
+      const tenantId = await requireLoggedTenant(req, res, prisma);
+      if (!tenantId) return;
+      const saldoFinanceiro = await getSaldoFinanceiro(prisma, ano, mes, tenantId);
       res.json(saldoFinanceiro);
     } catch (error) {
       handleFinanceError(error, res);
@@ -378,6 +398,8 @@ export class FinanceController {
 
     try {
       const prisma = await getPrisma();
+      const tenantId = await requireLoggedTenant(req, res, prisma);
+      if (!tenantId) return;
       const [transactions, total] = await Promise.all([
         prisma.transaction.findMany({
           where,
@@ -390,7 +412,7 @@ export class FinanceController {
       ]);
       const saldoFinanceiro =
         Number.isFinite(yearParam) && Number.isFinite(monthParam) && monthParam >= 1 && monthParam <= 12
-          ? await getSaldoFinanceiro(prisma, yearParam, monthParam)
+          ? await getSaldoFinanceiro(prisma, yearParam, monthParam, tenantId)
           : null;
       res.json({
         ...paginatedResponse(transactions, total, pageSize, skip),
@@ -408,9 +430,11 @@ export class FinanceController {
     
     try {
       const prisma = await getPrisma();
+      const tenantId = await requireLoggedTenant(req, res, prisma);
+      if (!tenantId) return;
       const transaction = await prisma.transaction.create({
         data: {
-          tenantId: 1,
+          tenantId,
           userId,
           accountId,
           categoryId,
@@ -431,7 +455,7 @@ export class FinanceController {
           }
         }
       });
-      await refreshSaldosFinanceiros(prisma);
+      await refreshSaldosFinanceiros(prisma, tenantId);
 
       res.status(201).json(transaction);
     } catch (error) {
@@ -445,6 +469,8 @@ export class FinanceController {
 
     try {
       const prisma = await getPrisma();
+      const tenantId = await requireLoggedTenant(req, res, prisma);
+      if (!tenantId) return;
       
       const oldTransaction = await prisma.transaction.findUnique({
         where: { id: Number(id) }
@@ -477,7 +503,7 @@ export class FinanceController {
           data: { balance: { increment: diff } }
         });
       }
-      await refreshSaldosFinanceiros(prisma);
+      await refreshSaldosFinanceiros(prisma, tenantId);
 
       res.json(transaction);
     } catch (error) {
@@ -490,6 +516,8 @@ export class FinanceController {
 
     try {
       const prisma = await getPrisma();
+      const tenantId = await requireLoggedTenant(req, res, prisma);
+      if (!tenantId) return;
       const transaction = await prisma.transaction.findUnique({
         where: { id: Number(id) }
       });
@@ -511,7 +539,7 @@ export class FinanceController {
           }
         }
       });
-      await refreshSaldosFinanceiros(prisma);
+      await refreshSaldosFinanceiros(prisma, tenantId);
 
       res.json({ message: 'Transaction deleted' });
     } catch (error) {
