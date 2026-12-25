@@ -1,4 +1,4 @@
-import { Router, type Request, type Response } from 'express';
+import { Router } from 'express';
 import { FinanceController } from '../controllers/FinanceController.js';
 import { ClientController } from '../controllers/ClientController.js';
 import { SettingsController } from '../controllers/SettingsController.js';
@@ -15,7 +15,12 @@ router.use(authMiddleware);
 
 router.get('/dashboard/metrics', financeController.getDashboard);
 
-router.post('/demo-environment', async (_req: Request, res: Response) => {
+type DemoResponse = {
+  status(code: number): DemoResponse;
+  json(body: unknown): void;
+};
+
+router.post('/demo-environment', async (_req: unknown, res: DemoResponse) => {
   try {
     const result = await initializeDemoEnvironment();
     res.json({
