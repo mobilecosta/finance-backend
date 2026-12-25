@@ -33,8 +33,21 @@ function readEnv(name: string): string {
   return (process.env[name] || '').trim().replace(/^["']|["']$/g, '');
 }
 
+function readServiceRole(): string {
+  return (
+    readEnv('SUPABASE_SERVICE_ROLE') ||
+    readEnv('SUPABASE_SERVICE_ROLE_KEY') ||
+    readEnv('SUPABASE_SECRET_KEY') ||
+    readEnv('SUPABASE_SERVICE_KEY')
+  );
+}
+
 function missingConfiguration(): string[] {
-  return ['DATABASE_URL', 'SUPABASE_URL', 'SUPABASE_SERVICE_ROLE'].filter((name) => !readEnv(name));
+  const missing: string[] = [];
+  if (!readEnv('DATABASE_URL')) missing.push('DATABASE_URL');
+  if (!readEnv('SUPABASE_URL')) missing.push('SUPABASE_URL');
+  if (!readServiceRole()) missing.push('SUPABASE_SERVICE_ROLE');
+  return missing;
 }
 
 type AuthUserRecord = {
@@ -63,7 +76,7 @@ type AuthAdminApi = {
 
 function createAdminClient() {
   const url = readEnv('SUPABASE_URL');
-  const serviceRole = readEnv('SUPABASE_SERVICE_ROLE');
+  const serviceRole = readServiceRole();
   return createClient(url, serviceRole, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
