@@ -2,7 +2,7 @@ import { getPrisma } from '../lib/prisma.js';
 
 const DEMO_LOGIN = 'demo';
 const DEMO_AUTH_EMAIL = 'demo@financepro.app';
-const DEMO_PASSWORD = 'demo';
+const DEMO_PASSWORD = 'demo@2027';
 
 export function resolveDemoLoginEmail(login: string): string {
   return login.trim().toLowerCase() === DEMO_LOGIN ? DEMO_AUTH_EMAIL : login.trim();
