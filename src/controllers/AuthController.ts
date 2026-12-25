@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabase.js';
 import { getPrisma } from '../lib/prisma.js';
+import { resolveDemoLoginEmail } from '../services/demoEnvironment.js';
 
 type Res = {
   status(code: number): Res;
@@ -105,7 +106,7 @@ export class AuthController {
 
     try {
       const { data, error } = await auth.signInWithPassword({
-        email,
+        email: resolveDemoLoginEmail(String(email)),
         password,
       });
 

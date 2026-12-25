@@ -1,7 +1,12 @@
 import { getPrisma } from '../lib/prisma.js';
 
 const DEMO_LOGIN = 'demo';
+const DEMO_AUTH_EMAIL = 'demo@financepro.app';
 const DEMO_PASSWORD = 'demo';
+
+export function resolveDemoLoginEmail(login: string): string {
+  return login.trim().toLowerCase() === DEMO_LOGIN ? DEMO_AUTH_EMAIL : login.trim();
+}
 const DEMO_TENANT_NAME = 'Ambiente de testes';
 const DEMO_ACCOUNT_NAME = 'Conta Padrao';
 
@@ -160,7 +165,7 @@ async function findAuthUserId(email: string): Promise<string | null> {
 }
 
 export async function ensureDemoAuthUser(): Promise<{ userId: string; created: boolean }> {
-  const existingId = await findAuthUserId(DEMO_LOGIN);
+  const existingId = await findAuthUserId(DEMO_AUTH_EMAIL);
   if (existingId) {
     await adminRequest(`/admin/users/${existingId}`, {
       method: 'PUT',
@@ -172,7 +177,7 @@ export async function ensureDemoAuthUser(): Promise<{ userId: string; created: b
   const created = await adminRequest('/admin/users', {
     method: 'POST',
     body: {
-      email: DEMO_LOGIN,
+      email: DEMO_AUTH_EMAIL,
       password: DEMO_PASSWORD,
       email_confirm: true,
       user_metadata: { full_name: 'Demo' },
@@ -234,14 +239,14 @@ export async function initializeDemoEnvironment(): Promise<DemoEnvironmentResult
     update: {
       tenantId: tenant.tenantId,
       name: 'Demo',
-      email: DEMO_LOGIN,
+      email: DEMO_AUTH_EMAIL,
       loginMethod: 'email',
     },
     create: {
       openId: authUser.userId,
       tenantId: tenant.tenantId,
       name: 'Demo',
-      email: DEMO_LOGIN,
+      email: DEMO_AUTH_EMAIL,
       loginMethod: 'email',
     },
   });
