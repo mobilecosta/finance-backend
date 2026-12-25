@@ -26,7 +26,7 @@
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
     "nodemailer": "^9.0.3",
-    "pdfmake": "^0.3.16",
+    "pdfmake": "0.2.20",
     "swagger-ui-express": "^5.0.1",
     "ts-node": "^10.9.2"
   },
