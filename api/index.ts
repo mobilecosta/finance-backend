@@ -14,6 +14,7 @@ import acbrRoutes from '../src/routes/acbr.js';
 import acbrTestRoutes from '../src/routes/acbr-tests.js';
 import testRoutes from '../src/routes/tests.js';
 import migrationRoutes from '../src/routes/migration.js';
+import menuRoutes from '../src/routes/menu.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -128,6 +129,7 @@ app.use('/api/acbr', acbrRoutes);
 app.use('/api/acbr-tests', acbrTestRoutes);
 app.use('/api/tests', testRoutes);
 app.use('/api/migration', migrationRoutes);
+app.use('/api/menu', menuRoutes);
 
 app.get('/tests', async (req: any, res: any) => {
   try {
