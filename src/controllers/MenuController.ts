@@ -1,6 +1,8 @@
 import { getPrisma } from '../lib/prisma.js';
+import { fluentQuery } from '../lib/fluentDb.js';
+import { getMenu as fetchMenu } from '../services/menuService.js';
 
-type Req = { params: any; query: any; };
+type Req = { params: any; query: any; headers?: any; };
 type Res = { status(code: number): Res; json(body: any): void; };
 
 export class MenuController {
@@ -53,6 +55,52 @@ export class MenuController {
       // retorna lista vazia sem apresentar erro.
       console.warn("Menu listBySystem: tabela ausente ou erro de consulta, retornando lista vazia.", (error as any)?.message || error);
       return res.json({ codsis, items: [] });
+    }
+  }
+
+  async getMenu(req: Req, res: Res) {
+    const codsis = Number(req.params?.codsis ?? req.query?.codsis);
+    if (!Number.isFinite(codsis)) {
+      return res.status(400).json({ message: 'codsis inválido' });
+    }
+    const session = req.query?.session ? String(req.query.session) : undefined;
+    try {
+      const items = await fetchMenu(codsis, session);
+      return res.json({ codsis, items });
+    } catch (error) {
+      console.warn('Menu getMenu: erro de consulta, retornando lista vazia.', (error as any)?.message || error);
+      return res.json({ codsis, items: [] });
+    }
+  }
+
+  async getMenuTree(req: Req, res: Res) {
+    const codsis = Number(req.params?.codsis ?? req.query?.codsis);
+    if (!Number.isFinite(codsis)) {
+      return res.status(400).json({ message: 'codsis inválido' });
+    }
+    const session = req.query?.session ? String(req.query.session) : undefined;
+    try {
+      const items = await fetchMenu(codsis, session);
+      return res.json({ codsis, items });
+    } catch (error) {
+      console.warn('Menu getMenuTree: erro de consulta, retornando lista vazia.', (error as any)?.message || error);
+      return res.json({ codsis, items: [] });
+    }
+  }
+
+  async getSystems(req: Req, res: Res) {
+    try {
+      const rows = await fluentQuery('SELECT codsis, descricao FROM ss001 ORDER BY codsis');
+      return res.json(rows);
+    } catch (error) {
+      try {
+        const prisma = await getPrisma();
+        const rows = await prisma.$queryRawUnsafe('SELECT codsis, descricao FROM ss001 ORDER BY codsis');
+        return res.json(rows);
+      } catch (inner) {
+        console.warn('Menu getSystems: tabela ausente ou erro de consulta, retornando lista vazia.', (inner as any)?.message || inner);
+        return res.json([]);
+      }
     }
   }
 }
