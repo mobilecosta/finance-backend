@@ -33,6 +33,7 @@ model User {
   name          String?  
   email         String?  
   loginMethod   String?  
+  passwordHash  String?  
   role          String   @default("user")
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt

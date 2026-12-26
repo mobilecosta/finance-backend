@@ -1,62 +1,58 @@
-import { fetchMenuRows, buildMenuTree, getMenu } from '../services/menuService.js';
+import { getPrisma } from '../lib/prisma.js';
 
-type Res = {
-  status(code: number): Res;
-  json(body: any): void;
-};
-
-type Req = {
-  query: any;
-};
+type Req = { params: any; query: any; };
+type Res = { status(code: number): Res; json(body: any): void; };
 
 export class MenuController {
-  // Retorna a estrutura bruta de FetchMenuRows (linhas flat do menu)
-  async getMenu(req: Req, res: Res) {
-    try {
-      const codsisParam = req.query?.codsis;
-      if (codsisParam === undefined) {
-        return res.status(400).json({ error: 'codsis query param is required' });
-      }
-      const codsis = parseInt(String(codsisParam), 10);
-      if (isNaN(codsis)) {
-        return res.status(400).json({ error: 'codsis must be a number' });
-      }
-      const session = req.query?.session ? String(req.query.session) : undefined;
-      const rows = await fetchMenuRows(codsis, session);
-      res.json({ codsis, session: session || null, rows, count: rows.length });
-    } catch (error: any) {
-      console.error('[MenuController] error:', error);
-      res.status(500).json({ message: 'Erro ao carregar menu.', error: error?.message });
+  async listBySystem(req: Req, res: Res) {
+    const codsis = Number(req.params.codsis ?? req.query.codsis);
+    if (!Number.isFinite(codsis)) {
+      return res.status(400).json({ message: 'codsis inválido' });
     }
-  }
-
-  // Retorna o menu montado em formato PO-UI (árvore)
-  async getMenuTree(req: Req, res: Res) {
     try {
-      const codsisParam = req.query?.codsis;
-      if (codsisParam === undefined) {
-        return res.status(400).json({ error: 'codsis query param is required' });
-      }
-      const codsis = parseInt(String(codsisParam), 10);
-      if (isNaN(codsis)) {
-        return res.status(400).json({ error: 'codsis must be a number' });
-      }
-      const session = req.query?.session ? String(req.query.session) : undefined;
-      const items = await getMenu(codsis, session);
-      res.json({ codsis, session: session || null, items, count: items.length });
-    } catch (error: any) {
-      console.error('[MenuController] error:', error);
-      res.status(500).json({ message: 'Erro ao carregar menu.', error: error?.message });
-    }
-  }
-
-  async getSystems(_req: Req, res: Res) {
-    try {
-      const { fluentQuery } = await import('../lib/fluentDb.js');
-      const rows = await fluentQuery('SELECT codsis, descricao, ativo FROM ss001 ORDER BY codsis');
-      res.json(rows);
-    } catch (error: any) {
-      res.status(500).json({ message: 'Erro ao carregar sistemas.', error: error?.message });
+      const prisma = await getPrisma();
+      const rows = await prisma.$queryRawUnsafe(
+        `SELECT
+            ss001.descricao AS sistema,
+            ss002.codsis,
+            ss018.obj_id,
+            ss018.type_ AS tipo_objeto,
+            CASE ss018.type_
+                WHEN 'R' THEN ss014.codform
+                WHEN 'L' THEN ss036.rotina
+                WHEN 'X' THEN ss039.filereport
+                ELSE ss018.type_
+            END AS codigo,
+            CASE ss018.type_
+                WHEN 'R' THEN ss014.descricao
+                WHEN 'L' THEN ss036.descri
+                WHEN 'X' THEN ss039.description
+                ELSE 'N/A'
+            END AS descricao,
+            CASE ss018.type_
+                WHEN 'R' THEN 'Formulario'
+                WHEN 'L' THEN 'Rotina'
+                WHEN 'X' THEN 'Relatorio'
+                ELSE 'Outro'
+            END AS tipo_item
+        FROM ss002
+        JOIN ss001 ON ss002.codsis = ss001.codsis
+        JOIN ss018 ON ss002.obj_id = ss018.obj_id
+        LEFT JOIN ss014 ON ss018.obj_id = ss014.obj_id
+        LEFT JOIN ss036 ON ss018.obj_id = ss036.obj_id
+        LEFT JOIN ss039 ON ss018.obj_id = ss039.obj_id
+        WHERE ss002.codsis = $1
+        ORDER BY
+            CASE ss018.type_ WHEN 'R' THEN 1 WHEN 'L' THEN 2 WHEN 'X' THEN 3 ELSE 4 END,
+            ss014.descricao, ss036.descri, ss039.description`,
+        codsis
+      );
+      res.json({ codsis, items: rows });
+    } catch (error) {
+      // Se a tabela ss001 (ou demais tabelas de menu) nao existir no banco,
+      // retorna lista vazia sem apresentar erro.
+      console.warn("Menu listBySystem: tabela ausente ou erro de consulta, retornando lista vazia.", (error as any)?.message || error);
+      return res.json({ codsis, items: [] });
     }
   }
 }
