@@ -33,7 +33,9 @@
     "/api/auth/signup": {
       "post": {
         "summary": "Criar novo usuário",
-        "tags": ["Autenticação"],
+        "tags": [
+          "Autenticação"
+        ],
         "security": [],
         "requestBody": {
           "required": true,
@@ -42,23 +44,33 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "email": { "type": "string" },
-                  "password": { "type": "string" },
-                  "fullName": { "type": "string" }
+                  "email": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  },
+                  "fullName": {
+                    "type": "string"
+                  }
                 }
               }
             }
           }
         },
         "responses": {
-          "201": { "description": "Usuário criado com sucesso" }
+          "201": {
+            "description": "Usuário criado com sucesso"
+          }
         }
       }
     },
     "/api/auth/signin": {
       "post": {
         "summary": "Autenticar usuário",
-        "tags": ["Autenticação"],
+        "tags": [
+          "Autenticação"
+        ],
         "security": [],
         "requestBody": {
           "required": true,
@@ -67,38 +79,54 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "email": { "type": "string" },
-                  "password": { "type": "string" }
+                  "email": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  }
                 }
               }
             }
           }
         },
         "responses": {
-          "200": { "description": "Login realizado com sucesso" }
+          "200": {
+            "description": "Login realizado com sucesso"
+          }
         }
       }
     },
     "/api/finance/dashboard/metrics": {
       "get": {
         "summary": "Obter métricas do dashboard",
-        "tags": ["Finanças"],
+        "tags": [
+          "Finanças"
+        ],
         "responses": {
-          "200": { "description": "Métricas retornadas com sucesso" }
+          "200": {
+            "description": "Métricas retornadas com sucesso"
+          }
         }
       }
     },
     "/api/finance/transactions": {
       "get": {
         "summary": "Listar transações do usuário",
-        "tags": ["Finanças"],
+        "tags": [
+          "Finanças"
+        ],
         "responses": {
-          "200": { "description": "Lista de transações" }
+          "200": {
+            "description": "Lista de transações"
+          }
         }
       },
       "post": {
         "summary": "Criar nova transação",
-        "tags": ["Finanças"],
+        "tags": [
+          "Finanças"
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -106,29 +134,58 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "accountId": { "type": "integer" },
-                  "categoryId": { "type": "integer" },
-                  "type": { "type": "string", "enum": ["income", "expense"] },
-                  "amount": { "type": "number" },
-                  "description": { "type": "string" },
-                  "date": { "type": "string" },
-                  "status": { "type": "string" }
+                  "accountId": {
+                    "type": "integer"
+                  },
+                  "categoryId": {
+                    "type": "integer"
+                  },
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "income",
+                      "expense"
+                    ]
+                  },
+                  "amount": {
+                    "type": "number"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "date": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string"
+                  }
                 }
               }
             }
           }
         },
         "responses": {
-          "201": { "description": "Transação criada" }
+          "201": {
+            "description": "Transação criada"
+          }
         }
       }
     },
     "/api/finance/transactions/{id}": {
       "put": {
         "summary": "Atualizar transação",
-        "tags": ["Finanças"],
+        "tags": [
+          "Finanças"
+        ],
         "parameters": [
-          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
         ],
         "requestBody": {
           "required": true,
@@ -137,30 +194,61 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "accountId": { "type": "integer" },
-                  "categoryId": { "type": "integer" },
-                  "type": { "type": "string", "enum": ["income", "expense"] },
-                  "amount": { "type": "number" },
-                  "description": { "type": "string" },
-                  "date": { "type": "string" },
-                  "status": { "type": "string" }
+                  "accountId": {
+                    "type": "integer"
+                  },
+                  "categoryId": {
+                    "type": "integer"
+                  },
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "income",
+                      "expense"
+                    ]
+                  },
+                  "amount": {
+                    "type": "number"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "date": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string"
+                  }
                 }
               }
             }
           }
         },
         "responses": {
-          "200": { "description": "Transação atualizada" }
+          "200": {
+            "description": "Transação atualizada"
+          }
         }
       },
       "delete": {
         "summary": "Excluir transação",
-        "tags": ["Finanças"],
+        "tags": [
+          "Finanças"
+        ],
         "parameters": [
-          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
         ],
         "responses": {
-          "200": { "description": "Transação excluída" }
+          "200": {
+            "description": "Transação excluída"
+          }
         }
       }
     },
@@ -168,34 +256,152 @@
       "get": {
         "summary": "Prévia de migração de aba do Google Sheets",
         "description": "Lê uma aba direto da API do Google (CSV público via gviz, sem API key, modelo dashboard_totvs) e devolve as linhas normalizadas no formato da rotina de transações: datas ISO (coluna de data ou DIA + competência MM/YYYY da aba), valores pt-BR, par VLR DESPESA/VLR RECEITA, ignorando TOTAIS DO MÊS e ecos de SALDO.",
-        "tags": ["Migração"],
+        "tags": [
+          "Migração"
+        ],
         "parameters": [
-          { "name": "tab", "in": "query", "required": true, "schema": { "type": "string" }, "description": "Nome da aba (ex.: 01-2026).", "example": "01-2026" },
-          { "name": "spreadsheetId", "in": "query", "required": false, "schema": { "type": "string" }, "description": "ID da planilha. Padrão: planilha de migração 2026." },
-          { "name": "typeMode", "in": "query", "required": false, "schema": { "type": "string", "enum": ["column", "signal", "fixed-income", "fixed-expense"], "default": "signal" }, "description": "Como definir income/expense." },
-          { "name": "colDate", "in": "query", "required": false, "schema": { "type": "string" }, "description": "Override do cabeçalho da data." },
-          { "name": "colDay", "in": "query", "required": false, "schema": { "type": "string" }, "description": "Override do cabeçalho do dia (ex.: DIA)." },
-          { "name": "colDescription", "in": "query", "required": false, "schema": { "type": "string" } },
-          { "name": "colAmount", "in": "query", "required": false, "schema": { "type": "string" } },
-          { "name": "colAmountExpense", "in": "query", "required": false, "schema": { "type": "string" } },
-          { "name": "colAmountIncome", "in": "query", "required": false, "schema": { "type": "string" } },
-          { "name": "colType", "in": "query", "required": false, "schema": { "type": "string" } },
-          { "name": "colCategory", "in": "query", "required": false, "schema": { "type": "string" } },
-          { "name": "colStatus", "in": "query", "required": false, "schema": { "type": "string" } },
-          { "name": "limit", "in": "query", "required": false, "schema": { "type": "integer", "default": 200 }, "description": "Máximo de linhas retornadas (1-1000)." }
+          {
+            "name": "tab",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Nome da aba (ex.: 01-2026).",
+            "example": "01-2026"
+          },
+          {
+            "name": "spreadsheetId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "ID da planilha. Padrão: planilha de migração 2026."
+          },
+          {
+            "name": "typeMode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "column",
+                "signal",
+                "fixed-income",
+                "fixed-expense"
+              ],
+              "default": "signal"
+            },
+            "description": "Como definir income/expense."
+          },
+          {
+            "name": "colDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Override do cabeçalho da data."
+          },
+          {
+            "name": "colDay",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Override do cabeçalho do dia (ex.: DIA)."
+          },
+          {
+            "name": "colDescription",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "colAmount",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "colAmountExpense",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "colAmountIncome",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "colType",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "colCategory",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "colStatus",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 200
+            },
+            "description": "Máximo de linhas retornadas (1-1000)."
+          }
         ],
         "responses": {
-          "200": { "description": "Prévia normalizada: headers, rows, totais, issues (level error/warning)." },
-          "400": { "description": "Parâmetro tab ausente." },
-          "401": { "description": "Sem token Bearer (resposta sem corpo)." },
-          "502": { "description": "Planilha indisponível sem login (compartilhar como Leitor)." }
+          "200": {
+            "description": "Prévia normalizada: headers, rows, totais, issues (level error/warning)."
+          },
+          "400": {
+            "description": "Parâmetro tab ausente."
+          },
+          "401": {
+            "description": "Sem token Bearer (resposta sem corpo)."
+          },
+          "502": {
+            "description": "Planilha indisponível sem login (compartilhar como Leitor)."
+          }
         }
       }
     },
     "/api/acbr/auth": {
       "post": {
         "summary": "Autenticar na ACBr API",
-        "tags": ["ACBr"],
+        "tags": [
+          "ACBr"
+        ],
         "security": [],
         "requestBody": {
           "required": true,
@@ -204,10 +410,19 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "client_id": { "type": "string", "description": "Client ID fornecido pela ACBr" },
-                  "client_secret": { "type": "string", "description": "Client Secret fornecido pela ACBr" }
+                  "client_id": {
+                    "type": "string",
+                    "description": "Client ID fornecido pela ACBr"
+                  },
+                  "client_secret": {
+                    "type": "string",
+                    "description": "Client Secret fornecido pela ACBr"
+                  }
                 },
-                "required": ["client_id", "client_secret"]
+                "required": [
+                  "client_id",
+                  "client_secret"
+                ]
               }
             }
           }
@@ -220,36 +435,91 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "access_token": { "type": "string" },
-                    "expires_in": { "type": "integer" }
+                    "access_token": {
+                      "type": "string"
+                    },
+                    "expires_in": {
+                      "type": "integer"
+                    }
                   }
                 }
               }
             }
           },
-          "502": { "description": "Falha na autenticação com ACBr" }
+          "502": {
+            "description": "Falha na autenticação com ACBr"
+          }
         }
       }
     },
     "/api/acbr/empresas": {
       "get": {
         "summary": "Listar empresas (proxy ACBr)",
-        "tags": ["ACBr"],
+        "tags": [
+          "ACBr"
+        ],
         "parameters": [
-          { "name": "$top", "in": "query", "schema": { "type": "integer", "default": 10 }, "description": "Limite de registros" },
-          { "name": "$skip", "in": "query", "schema": { "type": "integer", "default": 0 }, "description": "Registros a pular" },
-          { "name": "cpf_cnpj", "in": "query", "schema": { "type": "string" }, "description": "Filtrar por CPF/CNPJ" },
-          { "name": "nome_razao_social", "in": "query", "schema": { "type": "string" }, "description": "Filtrar por nome/razão social" },
-          { "name": "ambiente", "in": "query", "schema": { "type": "string", "enum": ["homologacao", "producao"], "default": "homologacao" } }
+          {
+            "name": "$top",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 10
+            },
+            "description": "Limite de registros"
+          },
+          {
+            "name": "$skip",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 0
+            },
+            "description": "Registros a pular"
+          },
+          {
+            "name": "cpf_cnpj",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Filtrar por CPF/CNPJ"
+          },
+          {
+            "name": "nome_razao_social",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Filtrar por nome/razão social"
+          },
+          {
+            "name": "ambiente",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "homologacao",
+                "producao"
+              ],
+              "default": "homologacao"
+            }
+          }
         ],
         "responses": {
-          "200": { "description": "Lista de empresas" },
-          "502": { "description": "Erro na comunicação com ACBr" }
+          "200": {
+            "description": "Lista de empresas"
+          },
+          "502": {
+            "description": "Erro na comunicação com ACBr"
+          }
         }
       },
       "post": {
         "summary": "Cadastrar empresa (proxy ACBr)",
-        "tags": ["ACBr"],
+        "tags": [
+          "ACBr"
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -257,62 +527,162 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "cpf_cnpj": { "type": "string" },
-                  "nome_razao_social": { "type": "string" },
-                  "nome_fantasia": { "type": "string" },
-                  "email": { "type": "string" },
-                  "fone": { "type": "string" },
-                  "inscricao_estadual": { "type": "string" },
-                  "inscricao_municipal": { "type": "string" },
+                  "cpf_cnpj": {
+                    "type": "string"
+                  },
+                  "nome_razao_social": {
+                    "type": "string"
+                  },
+                  "nome_fantasia": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  },
+                  "fone": {
+                    "type": "string"
+                  },
+                  "inscricao_estadual": {
+                    "type": "string"
+                  },
+                  "inscricao_municipal": {
+                    "type": "string"
+                  },
                   "endereco": {
                     "type": "object",
                     "properties": {
-                      "logradouro": { "type": "string" },
-                      "numero": { "type": "string" },
-                      "complemento": { "type": "string" },
-                      "bairro": { "type": "string" },
-                      "codigo_municipio": { "type": "string" },
-                      "cidade": { "type": "string" },
-                      "uf": { "type": "string" },
-                      "cep": { "type": "string" },
-                      "codigo_pais": { "type": "string", "default": "1058" },
-                      "pais": { "type": "string", "default": "Brasil" }
+                      "logradouro": {
+                        "type": "string"
+                      },
+                      "numero": {
+                        "type": "string"
+                      },
+                      "complemento": {
+                        "type": "string"
+                      },
+                      "bairro": {
+                        "type": "string"
+                      },
+                      "codigo_municipio": {
+                        "type": "string"
+                      },
+                      "cidade": {
+                        "type": "string"
+                      },
+                      "uf": {
+                        "type": "string"
+                      },
+                      "cep": {
+                        "type": "string"
+                      },
+                      "codigo_pais": {
+                        "type": "string",
+                        "default": "1058"
+                      },
+                      "pais": {
+                        "type": "string",
+                        "default": "Brasil"
+                      }
                     }
                   }
                 },
-                "required": ["cpf_cnpj", "nome_razao_social", "email", "endereco"]
+                "required": [
+                  "cpf_cnpj",
+                  "nome_razao_social",
+                  "email",
+                  "endereco"
+                ]
               }
             }
           }
         },
         "parameters": [
-          { "name": "ambiente", "in": "query", "schema": { "type": "string", "enum": ["homologacao", "producao"], "default": "homologacao" } }
+          {
+            "name": "ambiente",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "homologacao",
+                "producao"
+              ],
+              "default": "homologacao"
+            }
+          }
         ],
         "responses": {
-          "200": { "description": "Empresa cadastrada" },
-          "502": { "description": "Erro na comunicação com ACBr" }
+          "200": {
+            "description": "Empresa cadastrada"
+          },
+          "502": {
+            "description": "Erro na comunicação com ACBr"
+          }
         }
       }
     },
     "/api/acbr/empresas/{cpf_cnpj}": {
       "get": {
         "summary": "Consultar empresa (proxy ACBr)",
-        "tags": ["ACBr"],
+        "tags": [
+          "ACBr"
+        ],
         "parameters": [
-          { "name": "cpf_cnpj", "in": "path", "required": true, "schema": { "type": "string" } },
-          { "name": "ambiente", "in": "query", "schema": { "type": "string", "enum": ["homologacao", "producao"], "default": "homologacao" } }
+          {
+            "name": "cpf_cnpj",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ambiente",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "homologacao",
+                "producao"
+              ],
+              "default": "homologacao"
+            }
+          }
         ],
         "responses": {
-          "200": { "description": "Dados da empresa" },
-          "502": { "description": "Erro na comunicação com ACBr" }
+          "200": {
+            "description": "Dados da empresa"
+          },
+          "502": {
+            "description": "Erro na comunicação com ACBr"
+          }
         }
       },
       "put": {
         "summary": "Alterar empresa (proxy ACBr)",
-        "tags": ["ACBr"],
+        "tags": [
+          "ACBr"
+        ],
         "parameters": [
-          { "name": "cpf_cnpj", "in": "path", "required": true, "schema": { "type": "string" } },
-          { "name": "ambiente", "in": "query", "schema": { "type": "string", "enum": ["homologacao", "producao"], "default": "homologacao" } }
+          {
+            "name": "cpf_cnpj",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ambiente",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "homologacao",
+                "producao"
+              ],
+              "default": "homologacao"
+            }
+          }
         ],
         "requestBody": {
           "required": true,
@@ -321,56 +691,144 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "cpf_cnpj": { "type": "string" },
-                  "nome_razao_social": { "type": "string" },
-                  "nome_fantasia": { "type": "string" },
-                  "email": { "type": "string" },
-                  "fone": { "type": "string" },
-                  "inscricao_estadual": { "type": "string" },
-                  "inscricao_municipal": { "type": "string" },
-                  "endereco": { "type": "object" }
+                  "cpf_cnpj": {
+                    "type": "string"
+                  },
+                  "nome_razao_social": {
+                    "type": "string"
+                  },
+                  "nome_fantasia": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  },
+                  "fone": {
+                    "type": "string"
+                  },
+                  "inscricao_estadual": {
+                    "type": "string"
+                  },
+                  "inscricao_municipal": {
+                    "type": "string"
+                  },
+                  "endereco": {
+                    "type": "object"
+                  }
                 }
               }
             }
           }
         },
         "responses": {
-          "200": { "description": "Empresa alterada" },
-          "502": { "description": "Erro na comunicação com ACBr" }
+          "200": {
+            "description": "Empresa alterada"
+          },
+          "502": {
+            "description": "Erro na comunicação com ACBr"
+          }
         }
       },
       "delete": {
         "summary": "Deletar empresa (proxy ACBr)",
-        "tags": ["ACBr"],
+        "tags": [
+          "ACBr"
+        ],
         "parameters": [
-          { "name": "cpf_cnpj", "in": "path", "required": true, "schema": { "type": "string" } },
-          { "name": "ambiente", "in": "query", "schema": { "type": "string", "enum": ["homologacao", "producao"], "default": "homologacao" } }
+          {
+            "name": "cpf_cnpj",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ambiente",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "homologacao",
+                "producao"
+              ],
+              "default": "homologacao"
+            }
+          }
         ],
         "responses": {
-          "204": { "description": "Empresa deletada" },
-          "502": { "description": "Erro na comunicação com ACBr" }
+          "204": {
+            "description": "Empresa deletada"
+          },
+          "502": {
+            "description": "Erro na comunicação com ACBr"
+          }
         }
       }
     },
     "/api/acbr/empresas/{cpf_cnpj}/certificado": {
       "get": {
         "summary": "Consultar certificado (proxy ACBr)",
-        "tags": ["ACBr"],
+        "tags": [
+          "ACBr"
+        ],
         "parameters": [
-          { "name": "cpf_cnpj", "in": "path", "required": true, "schema": { "type": "string" } },
-          { "name": "ambiente", "in": "query", "schema": { "type": "string", "enum": ["homologacao", "producao"], "default": "homologacao" } }
+          {
+            "name": "cpf_cnpj",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ambiente",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "homologacao",
+                "producao"
+              ],
+              "default": "homologacao"
+            }
+          }
         ],
         "responses": {
-          "200": { "description": "Dados do certificado" },
-          "502": { "description": "Erro na comunicação com ACBr" }
+          "200": {
+            "description": "Dados do certificado"
+          },
+          "502": {
+            "description": "Erro na comunicação com ACBr"
+          }
         }
       },
       "put": {
         "summary": "Cadastrar certificado (proxy ACBr)",
-        "tags": ["ACBr"],
+        "tags": [
+          "ACBr"
+        ],
         "parameters": [
-          { "name": "cpf_cnpj", "in": "path", "required": true, "schema": { "type": "string" } },
-          { "name": "ambiente", "in": "query", "schema": { "type": "string", "enum": ["homologacao", "producao"], "default": "homologacao" } }
+          {
+            "name": "cpf_cnpj",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ambiente",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "homologacao",
+                "producao"
+              ],
+              "default": "homologacao"
+            }
+          }
         ],
         "requestBody": {
           "required": true,
@@ -379,50 +837,127 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "certificado": { "type": "string", "description": "Binário do certificado .pfx/.p12 em base64" },
-                  "password": { "type": "string" }
+                  "certificado": {
+                    "type": "string",
+                    "description": "Binário do certificado .pfx/.p12 em base64"
+                  },
+                  "password": {
+                    "type": "string"
+                  }
                 }
               }
             }
           }
         },
         "responses": {
-          "200": { "description": "Certificado cadastrado" },
-          "502": { "description": "Erro na comunicação com ACBr" }
+          "200": {
+            "description": "Certificado cadastrado"
+          },
+          "502": {
+            "description": "Erro na comunicação com ACBr"
+          }
         }
       },
       "delete": {
         "summary": "Deletar certificado (proxy ACBr)",
-        "tags": ["ACBr"],
+        "tags": [
+          "ACBr"
+        ],
         "parameters": [
-          { "name": "cpf_cnpj", "in": "path", "required": true, "schema": { "type": "string" } },
-          { "name": "ambiente", "in": "query", "schema": { "type": "string", "enum": ["homologacao", "producao"], "default": "homologacao" } }
+          {
+            "name": "cpf_cnpj",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ambiente",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "homologacao",
+                "producao"
+              ],
+              "default": "homologacao"
+            }
+          }
         ],
         "responses": {
-          "204": { "description": "Certificado deletado" },
-          "502": { "description": "Erro na comunicação com ACBr" }
+          "204": {
+            "description": "Certificado deletado"
+          },
+          "502": {
+            "description": "Erro na comunicação com ACBr"
+          }
         }
       }
     },
     "/api/acbr/empresas/{cpf_cnpj}/nfse": {
       "get": {
         "summary": "Consultar configuração NFS-e (proxy ACBr)",
-        "tags": ["ACBr"],
+        "tags": [
+          "ACBr"
+        ],
         "parameters": [
-          { "name": "cpf_cnpj", "in": "path", "required": true, "schema": { "type": "string" } },
-          { "name": "ambiente", "in": "query", "schema": { "type": "string", "enum": ["homologacao", "producao"], "default": "homologacao" } }
+          {
+            "name": "cpf_cnpj",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ambiente",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "homologacao",
+                "producao"
+              ],
+              "default": "homologacao"
+            }
+          }
         ],
         "responses": {
-          "200": { "description": "Configuração NFS-e da empresa" },
-          "502": { "description": "Erro na comunicação com ACBr" }
+          "200": {
+            "description": "Configuração NFS-e da empresa"
+          },
+          "502": {
+            "description": "Erro na comunicação com ACBr"
+          }
         }
       },
       "put": {
         "summary": "Alterar configuração NFS-e (proxy ACBr)",
-        "tags": ["ACBr"],
+        "tags": [
+          "ACBr"
+        ],
         "parameters": [
-          { "name": "cpf_cnpj", "in": "path", "required": true, "schema": { "type": "string" } },
-          { "name": "ambiente", "in": "query", "schema": { "type": "string", "enum": ["homologacao", "producao"], "default": "homologacao" } }
+          {
+            "name": "cpf_cnpj",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ambiente",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "homologacao",
+                "producao"
+              ],
+              "default": "homologacao"
+            }
+          }
         ],
         "requestBody": {
           "required": true,
@@ -431,43 +966,111 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "regTrib": { "type": "object" },
-                  "rps": { "type": "object" },
-                  "incentivo_fiscal": { "type": "boolean" },
-                  "ambiente": { "type": "string", "enum": ["homologacao", "producao"] }
+                  "regTrib": {
+                    "type": "object"
+                  },
+                  "rps": {
+                    "type": "object"
+                  },
+                  "incentivo_fiscal": {
+                    "type": "boolean"
+                  },
+                  "ambiente": {
+                    "type": "string",
+                    "enum": [
+                      "homologacao",
+                      "producao"
+                    ]
+                  }
                 }
               }
             }
           }
         },
         "responses": {
-          "200": { "description": "Configuração alterada" },
-          "502": { "description": "Erro na comunicação com ACBr" }
+          "200": {
+            "description": "Configuração alterada"
+          },
+          "502": {
+            "description": "Erro na comunicação com ACBr"
+          }
         }
       }
     },
     "/api/acbr/nfse": {
       "get": {
         "summary": "Listar NFS-e (proxy ACBr)",
-        "tags": ["ACBr"],
+        "tags": [
+          "ACBr"
+        ],
         "parameters": [
-          { "name": "cpf_cnpj", "in": "query", "required": true, "schema": { "type": "string" }, "description": "CPF/CNPJ do prestador" },
-          { "name": "$top", "in": "query", "schema": { "type": "integer", "default": 10 } },
-          { "name": "$skip", "in": "query", "schema": { "type": "integer", "default": 0 } },
-          { "name": "ambiente", "in": "query", "schema": { "type": "string", "enum": ["homologacao", "producao"], "default": "homologacao" } }
+          {
+            "name": "cpf_cnpj",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "CPF/CNPJ do prestador"
+          },
+          {
+            "name": "$top",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 10
+            }
+          },
+          {
+            "name": "$skip",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 0
+            }
+          },
+          {
+            "name": "ambiente",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "homologacao",
+                "producao"
+              ],
+              "default": "homologacao"
+            }
+          }
         ],
         "responses": {
-          "200": { "description": "Lista de NFS-e" },
-          "502": { "description": "Erro na comunicação com ACBr" }
+          "200": {
+            "description": "Lista de NFS-e"
+          },
+          "502": {
+            "description": "Erro na comunicação com ACBr"
+          }
         }
       }
     },
     "/api/acbr/nfse/dps": {
       "post": {
         "summary": "Emitir NFS-e (proxy ACBr)",
-        "tags": ["ACBr"],
+        "tags": [
+          "ACBr"
+        ],
         "parameters": [
-          { "name": "ambiente", "in": "query", "schema": { "type": "string", "enum": ["homologacao", "producao"], "default": "homologacao" } }
+          {
+            "name": "ambiente",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "homologacao",
+                "producao"
+              ],
+              "default": "homologacao"
+            }
+          }
         ],
         "requestBody": {
           "required": true,
@@ -476,54 +1079,139 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "provedor": { "type": "string", "default": "padrao" },
-                  "ambiente": { "type": "string", "enum": ["homologacao", "producao"] },
-                  "referencia": { "type": "string" },
-                  "infDPS": { "type": "object" }
+                  "provedor": {
+                    "type": "string",
+                    "default": "padrao"
+                  },
+                  "ambiente": {
+                    "type": "string",
+                    "enum": [
+                      "homologacao",
+                      "producao"
+                    ]
+                  },
+                  "referencia": {
+                    "type": "string"
+                  },
+                  "infDPS": {
+                    "type": "object"
+                  }
                 }
               }
             }
           }
         },
         "responses": {
-          "200": { "description": "NFS-e emitida" },
-          "502": { "description": "Erro na comunicação com ACBr" }
+          "200": {
+            "description": "NFS-e emitida"
+          },
+          "502": {
+            "description": "Erro na comunicação com ACBr"
+          }
         }
       }
     },
     "/api/acbr/nfse/{id}": {
       "get": {
         "summary": "Consultar NFS-e (proxy ACBr)",
-        "tags": ["ACBr"],
+        "tags": [
+          "ACBr"
+        ],
         "parameters": [
-          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } },
-          { "name": "ambiente", "in": "query", "schema": { "type": "string", "enum": ["homologacao", "producao"], "default": "homologacao" } }
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ambiente",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "homologacao",
+                "producao"
+              ],
+              "default": "homologacao"
+            }
+          }
         ],
         "responses": {
-          "200": { "description": "Detalhes da NFS-e" },
-          "502": { "description": "Erro na comunicação com ACBr" }
+          "200": {
+            "description": "Detalhes da NFS-e"
+          },
+          "502": {
+            "description": "Erro na comunicação com ACBr"
+          }
         }
       }
     },
     "/api/acbr/nfse/{id}/cancelamento": {
       "get": {
         "summary": "Consultar cancelamento NFS-e (proxy ACBr)",
-        "tags": ["ACBr"],
+        "tags": [
+          "ACBr"
+        ],
         "parameters": [
-          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } },
-          { "name": "ambiente", "in": "query", "schema": { "type": "string", "enum": ["homologacao", "producao"], "default": "homologacao" } }
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ambiente",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "homologacao",
+                "producao"
+              ],
+              "default": "homologacao"
+            }
+          }
         ],
         "responses": {
-          "200": { "description": "Dados do cancelamento" },
-          "502": { "description": "Erro na comunicação com ACBr" }
+          "200": {
+            "description": "Dados do cancelamento"
+          },
+          "502": {
+            "description": "Erro na comunicação com ACBr"
+          }
         }
       },
       "post": {
         "summary": "Cancelar NFS-e (proxy ACBr)",
-        "tags": ["ACBr"],
+        "tags": [
+          "ACBr"
+        ],
         "parameters": [
-          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } },
-          { "name": "ambiente", "in": "query", "schema": { "type": "string", "enum": ["homologacao", "producao"], "default": "homologacao" } }
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ambiente",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "homologacao",
+                "producao"
+              ],
+              "default": "homologacao"
+            }
+          }
         ],
         "requestBody": {
           "content": {
@@ -531,59 +1219,111 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "motivo": { "type": "string", "default": "Cancelamento solicitado pelo emitente" }
+                  "motivo": {
+                    "type": "string",
+                    "default": "Cancelamento solicitado pelo emitente"
+                  }
                 }
               }
             }
           }
         },
         "responses": {
-          "200": { "description": "Cancelamento solicitado" },
-          "502": { "description": "Erro na comunicação com ACBr" }
+          "200": {
+            "description": "Cancelamento solicitado"
+          },
+          "502": {
+            "description": "Erro na comunicação com ACBr"
+          }
         }
       }
     },
     "/api/acbr/nfse/{id}/sincronizar": {
       "post": {
         "summary": "Sincronizar NFS-e com prefeitura (proxy ACBr)",
-        "tags": ["ACBr"],
+        "tags": [
+          "ACBr"
+        ],
         "parameters": [
-          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } },
-          { "name": "ambiente", "in": "query", "schema": { "type": "string", "enum": ["homologacao", "producao"], "default": "homologacao" } }
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ambiente",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "homologacao",
+                "producao"
+              ],
+              "default": "homologacao"
+            }
+          }
         ],
         "responses": {
-          "200": { "description": "Sincronização realizada" },
-          "502": { "description": "Erro na comunicação com ACBr" }
+          "200": {
+            "description": "Sincronização realizada"
+          },
+          "502": {
+            "description": "Erro na comunicação com ACBr"
+          }
         }
       }
     },
     "/api/acbr/nfse/cidades": {
       "get": {
         "summary": "Listar cidades atendidas (proxy ACBr)",
-        "tags": ["ACBr"],
+        "tags": [
+          "ACBr"
+        ],
         "responses": {
-          "200": { "description": "Lista de cidades" },
-          "502": { "description": "Erro na comunicação com ACBr" }
+          "200": {
+            "description": "Lista de cidades"
+          },
+          "502": {
+            "description": "Erro na comunicação com ACBr"
+          }
         }
       }
     },
     "/api/acbr/nfse/cidades/{codigo_ibge}": {
       "get": {
         "summary": "Consultar metadados de cidade (proxy ACBr)",
-        "tags": ["ACBr"],
+        "tags": [
+          "ACBr"
+        ],
         "parameters": [
-          { "name": "codigo_ibge", "in": "path", "required": true, "schema": { "type": "string" } }
+          {
+            "name": "codigo_ibge",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
         ],
         "responses": {
-          "200": { "description": "Metadados da cidade" },
-          "502": { "description": "Erro na comunicação com ACBr" }
+          "200": {
+            "description": "Metadados da cidade"
+          },
+          "502": {
+            "description": "Erro na comunicação com ACBr"
+          }
         }
       }
     },
     "/api/acbr-tests/run": {
       "post": {
         "summary": "Executar todos os testes ACBr (16 testes, 6 suítes)",
-        "tags": ["ACBr"],
+        "tags": [
+          "ACBr"
+        ],
         "security": [],
         "responses": {
           "200": {
@@ -593,41 +1333,81 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "success": { "type": "boolean" },
-                    "timestamp": { "type": "string", "format": "date-time" },
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
                     "summary": {
                       "type": "object",
                       "properties": {
-                        "total": { "type": "integer" },
-                        "passed": { "type": "integer" },
-                        "failed": { "type": "integer" },
-                        "durationMs": { "type": "integer" },
+                        "total": {
+                          "type": "integer"
+                        },
+                        "passed": {
+                          "type": "integer"
+                        },
+                        "failed": {
+                          "type": "integer"
+                        },
+                        "durationMs": {
+                          "type": "integer"
+                        },
                         "suites": {
                           "type": "array",
                           "items": {
                             "type": "object",
                             "properties": {
-                              "name": { "type": "string" },
-                              "passed": { "type": "integer" },
-                              "failed": { "type": "integer" },
-                              "total": { "type": "integer" }
+                              "name": {
+                                "type": "string"
+                              },
+                              "passed": {
+                                "type": "integer"
+                              },
+                              "failed": {
+                                "type": "integer"
+                              },
+                              "total": {
+                                "type": "integer"
+                              }
                             }
                           }
                         }
                       }
                     },
-                    "reportHtml": { "type": "string", "description": "Relatório HTML completo dos testes" },
+                    "reportHtml": {
+                      "type": "string",
+                      "description": "Relatório HTML completo dos testes"
+                    },
                     "steps": {
                       "type": "array",
                       "items": {
                         "type": "object",
                         "properties": {
-                          "suite": { "type": "string" },
-                          "name": { "type": "string" },
-                          "method": { "type": "string" },
-                          "url": { "type": "string" },
-                          "status": { "type": "string", "enum": ["ok", "fail"] },
-                          "durationMs": { "type": "number" }
+                          "suite": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "method": {
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "ok",
+                              "fail"
+                            ]
+                          },
+                          "durationMs": {
+                            "type": "number"
+                          }
                         }
                       }
                     }
@@ -636,14 +1416,18 @@
               }
             }
           },
-          "500": { "description": "Erro ao executar testes ACBr" }
+          "500": {
+            "description": "Erro ao executar testes ACBr"
+          }
         }
       }
     },
     "/api/acbr-tests/report": {
       "get": {
         "summary": "Obter relatório HTML dos testes ACBr",
-        "tags": ["ACBr"],
+        "tags": [
+          "ACBr"
+        ],
         "security": [],
         "responses": {
           "200": {
@@ -656,7 +1440,159 @@
               }
             }
           },
-          "500": { "description": "Erro ao gerar relatório" }
+          "500": {
+            "description": "Erro ao gerar relatório"
+          }
+        }
+      }
+    },
+    "/api/menus/{codsis}": {
+      "get": {
+        "summary": "Lista menus de um sistema",
+        "tags": [
+          "Menus"
+        ],
+        "parameters": [
+          {
+            "name": "codsis",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/dynamic-forms/{codform}/structure": {
+      "get": {
+        "summary": "Estrutura de campos de um formulário dinâmico",
+        "tags": [
+          "Dynamic Forms"
+        ],
+        "parameters": [
+          {
+            "name": "codform",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/dynamic-forms/{codform}/records": {
+      "get": {
+        "summary": "Lista registros de um formulário dinâmico",
+        "tags": [
+          "Dynamic Forms"
+        ],
+        "parameters": [
+          {
+            "name": "codform",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "summary": "Cria registro em formulário dinâmico",
+        "tags": [
+          "Dynamic Forms"
+        ],
+        "parameters": [
+          {
+            "name": "codform",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created"
+          }
+        }
+      }
+    },
+    "/api/dynamic-forms/{codform}/records/{id}": {
+      "put": {
+        "summary": "Atualiza registro de formulário dinâmico",
+        "tags": [
+          "Dynamic Forms"
+        ],
+        "parameters": [
+          {
+            "name": "codform",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Remove registro de formulário dinâmico",
+        "tags": [
+          "Dynamic Forms"
+        ],
+        "parameters": [
+          {
+            "name": "codform",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
         }
       }
     }

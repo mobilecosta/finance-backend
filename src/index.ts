@@ -101,6 +101,8 @@ window.onload = function() {
     spec: ${specJson},
     dom_id: '#swagger-ui',
     deepLinking: true,
+    persistAuthorization: true,
+    tryItOutEnabled: true,
     presets: [SwaggerUIBundle.presets.apis, SwaggerUIStandalonePreset],
     layout: 'StandaloneLayout',
   });
